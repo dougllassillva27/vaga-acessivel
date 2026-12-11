@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { escaparHtml } from './escape.js'
 import { separarSobrepostas } from './sobrepostas.js'
+import { CIDADES, filtrarPorCidade } from './cidades.js'
 import { ESTILO_VETORIAL, SATELITE, semCorteDeZoom } from './estilos.js'
 
 const ESTILO = ESTILO_VETORIAL
@@ -33,8 +34,13 @@ export default function App() {
   const [estado, setEstado] = useState('carregando')
   const [listaAberta, setListaAberta] = useState(false)
   const [vista, setVista] = useState('mapa')
+  const [mapaPronto, setMapaPronto] = useState(false)
+  const [cidade, setCidade] = useState('todas')
   const estiloVetorial = useRef(null)
   const acoesRef = useRef({})
+
+  // A lista mostrada no mapa, no contador e na lista textual.
+  const vagasVisiveis = useMemo(() => filtrarPorCidade(vagas, cidade), [vagas, cidade])
 
   const htmlPopup = (p, mensagem) => {
     const titulo = p.tipo === 'pcd' ? 'Vaga PCD' : 'Vaga para idoso'
@@ -172,6 +178,10 @@ export default function App() {
         'top-right'
       )
       mapa.current = m
+      // O mapa nasce depois do fetch do estilo. Sem este sinal, o efeito que
+      // monta as camadas roda antes do mapa existir, sai cedo e nunca volta:
+      // era o bug de carregar a pagina e nao ver nenhuma vaga ate trocar de vista.
+      m.on('load', () => setMapaPronto(true))
       // Diagnostico opt-in: so expoe o mapa quando a URL pede ?debug.
       if (new URLSearchParams(window.location.search).has('debug')) {
         window.__mapa = m
@@ -292,23 +302,30 @@ export default function App() {
 
     // Trocar de camada recarrega o estilo e leva junto as layers de vaga.
     if (m.isStyleLoaded()) {
-      montarCamadas(m, vagas)
+      montarCamadas(m, vagasVisiveis)
       return
     }
 
-    const aoCarregar = () => montarCamadas(m, vagas)
+    const aoCarregar = () => montarCamadas(m, vagasVisiveis)
     m.once('style.load', aoCarregar)
     return () => m.off('style.load', aoCarregar)
-  }, [vagas, estado, vista])
+  }, [vagasVisiveis, estado, vista, mapaPronto])
 
   // Enquadrar so quando as vagas mudam: trocar de camada nao pode resetar o zoom.
   useEffect(() => {
     const m = mapa.current
-    if (!m || estado !== 'pronto' || vagas.length === 0) return
+    if (!m || estado !== 'pronto' || !mapaPronto) return
+
+    if (vagasVisiveis.length === 0) {
+      const alvo = CIDADES.find((c) => c.id === cidade)
+      if (alvo?.centro) m.flyTo({ center: alvo.centro, zoom: 13, duration: 800 })
+      return
+    }
+
     const limites = new maplibregl.LngLatBounds()
-    for (const f of vagas) limites.extend(f.geometry.coordinates)
-    m.fitBounds(limites, { padding: 60, maxZoom: 15, duration: 0 })
-  }, [vagas, estado])
+    for (const f of vagasVisiveis) limites.extend(f.geometry.coordinates)
+    m.fitBounds(limites, { padding: 60, maxZoom: 15, duration: 600 })
+  }, [vagasVisiveis, estado, mapaPronto, cidade])
 
   return (
     <div className="app">
@@ -327,6 +344,20 @@ export default function App() {
             onClick={() => setFiltro(f.id)}
           >
             {f.rotulo}
+          </button>
+        ))}
+
+        <span className="divisor" aria-hidden="true" />
+
+        {CIDADES.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className={cidade === c.id ? 'filtro ativo' : 'filtro'}
+            aria-pressed={cidade === c.id}
+            onClick={() => setCidade(c.id)}
+          >
+            {c.rotulo}
           </button>
         ))}
 
@@ -370,7 +401,7 @@ export default function App() {
         onToggle={(evento) => setListaAberta(evento.currentTarget.open)}
       >
         <summary>
-          <span>{listaAberta ? 'Fechar a lista de vagas' : `Ver a lista de vagas (${vagas.length})`}</span>
+          <span>{listaAberta ? 'Fechar a lista de vagas' : `Ver a lista de vagas (${vagasVisiveis.length})`}</span>
           <span className="seta" aria-hidden="true" />
         </summary>
         <p className="dica">
@@ -378,7 +409,7 @@ export default function App() {
           texto.
         </p>
         <ul>
-          {vagas.map((f) => {
+          {vagasVisiveis.map((f) => {
             const p = f.properties
             return (
               <li key={`lista-${p.id}`}>
@@ -410,7 +441,7 @@ export default function App() {
         {estado === 'erro' && <span role="alert">Não foi possível carregar as vagas. Tente novamente.</span>}
         {estado === 'pronto' && (
           <span>
-            {vagas.length} vaga(s) encontrada(s). Dado do projeto, sujeito a conferência no local.
+            {vagasVisiveis.length} vaga(s) encontrada(s). Dado do projeto, sujeito a conferência no local.
           </span>
         )}
         <a className="link-indicar" href="/indicar">Viu uma vaga que falta? Indique aqui</a>
