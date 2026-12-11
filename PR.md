@@ -1,0 +1,148 @@
+# Mapa de vagas preferenciais: Sapiranga e Campo Bom
+
+Design em validação. Nome do projeto ainda indefinido.
+
+## Resumo do entendimento
+
+- **O que**: mapa web colaborativo de vagas preferenciais (PCD e idoso) de Sapiranga e Campo Bom, com inventário próprio e data de verificação por vaga.
+- **Por que existe**: o dado não existe em lugar nenhum. Medido no OSM em 10/12/2026: 77 estacionamentos mapeados na região das duas cidades, apenas 2 registros de vaga PCD, e zero vagas preferenciais de via pública (`parking_space=disabled` sem nenhum registro).
+- **Para quem**: Douglas primeiro (uso real), pessoas com deficiência e idosos da região, e como peça pública de portfólio.
+- **Escopo do mapa**: vaga sinalizada em via pública + estacionamentos de estabelecimentos abertos ao público (mercado, hospital, shopping, farmácia), sem distinguir dono.
+- **Fonte do dado**: levantamento próprio por satélite e Street View, mais indicação de vaga nova por qualquer usuário.
+- **Não-objetivos**: não informa disponibilidade em tempo real (descartado na primeira decisão), não cobre estacionamento privado fechado, não é app nativo de loja na primeira versão.
+
+## Premissas verificadas
+
+| Fato | Como foi medido |
+|---|---|
+| Conceito já existe no Brasil | VP: Vaga Preferencial (só BH e SP, parado desde 2019), Parknet (só capital SP), Biomob (nacional, mas genérico de acessibilidade) |
+| Nenhum cobre o Vale do Sinos | busca por app/site de vagas preferenciais |
+| OSM local está praticamente vazio | Overpass, bbox -29.75/-51.10/-29.58/-50.95: 77 estacionamentos, 2 registros de vaga PCD |
+| Sapiranga tem Área Azul digitalizada | Rizzo Parking, mais de 900 vagas desde 2019, com app e georreferenciamento |
+| VPS aguenta o serviço | 2 vCPU, 8,2 GB RAM disponível, 132 GB livres, Docker 29.1.3, nginx do host em 80/443 |
+| Overpass público bloqueia a VPS | `overpass-api.de` retornou banimento permanente do IP; mirror kumi.systems funciona |
+
+## Suposições adotadas
+
+1. **Web app responsivo (PWA)**, não app nativo. Cabe no objetivo de portfólio em JS/React, instala na tela inicial sem loja, e o dado muda pouco, então não precisa de app em segundo plano.
+2. **Sem login para o público.** Quem reporta é anônimo, com moderação antes de publicar. Login existe só para o painel do dono.
+3. **Reporte de ocupação irregular sem foto de placa.** Placa legível é dado pessoal (LGPD) e vira risco de conflito. Registro anônimo com data e hora, agregado por vaga.
+4. **Data de verificação em cada vaga.** Acima de 12 meses, aparece como "não verificada recentemente".
+5. **Acessibilidade do próprio app como requisito** (WCAG 2.1 AA): fonte grande, alto contraste, alvos de toque grandes, leitor de tela. App de acessibilidade inacessível se anula.
+6. **Sem banco geoespacial (PostGIS).** Poucas centenas de pontos; latitude, longitude e índice bastam.
+
+## Log de decisões
+
+1. **Dor principal: inventário, não disponibilidade em tempo real.**
+   Escolhido inventário confiável com reporte de erro. Alternativa descartada: informar vaga livre agora. Motivo: tempo real exige massa crítica de usuários simultâneos que Sapiranga e Campo Bom não têm; morreria com mapa vazio e desatualizado.
+
+2. **Projeto serve aos três propósitos: portfólio, produto real e uso próprio.**
+   Alternativa considerada: escolher só portfólio, com escopo congelado. Motivo da escolha: o mesmo código serve aos três. O único custo extra é a rotina de manutenção (responder reporte, reverificar vaga), que Douglas aceitou, estimada em 30 minutos por mês.
+
+3. **Fonte do dado: levantamento próprio por satélite e Street View, mais colaboração.**
+   Alternativas descartadas: pedir por Lei de Acesso à Informação às prefeituras (pode vir em PDF, exige digitação, não bloqueia nada e pode ser feito depois), pedir à Rizzo Parking, mapa que nasce vazio.
+   Motivo: é a única fonte que garante mapa com conteúdo no dia do lançamento, sem depender de terceiro.
+
+4. **Escopo: via pública mais estacionamentos abertos ao público.**
+   Alternativa descartada: só via pública. Motivo: o destino real do usuário é mercado, hospital, shopping e farmácia, e excluir esses pontos deixaria o mapa inútil na maior parte dos trajetos.
+
+5. **Hospedagem na VPS Oracle com Docker, não em serviço estático.**
+   Alternativa descartada: site estático com GeoJSON em Cloudflare Pages. Motivo da escolha (pedido do Douglas): ele quer dados e banco na própria VPS, e o padrão de Docker com Postgres já está estabelecido lá.
+   Consequência registrada: Netlify Free ficaria inviável de qualquer forma, porque cobra 15 créditos por deploy de produção num total de 300 por mês, o que dá 20 publicações e estoura em poucos meses.
+
+6. **Inventário no banco como fonte de verdade, com GeoJSON como seed e snapshot.**
+   Alternativa considerada: inventário só no Git, com banco apenas para reportes. Rejeitada pelo Douglas, que quer o inventário no banco também.
+   Regra que evita divergência: **direção única**. Aprovação de vaga grava no banco; o comando `npm run export` gera o `vagas.geojson` a partir do banco; o arquivo só é lido em banco vazio, ou com `--force` explícito. Depois do primeiro export, ninguém edita o `.geojson` à mão.
+
+7. **Banco Postgres 16 em container, sem porta publicada no host.**
+   Alternativa considerada: SQLite. Motivo da escolha: o padrão da VPS já é Postgres em container (contas, hubly, muninn), e o backup por `pg_dump` já é conhecido. Volume nomeado, acesso apenas pela rede interna do compose.
+
+## Arquitetura
+
+Dois containers num `docker-compose.yml`:
+
+- **`app`**: Node 24 + Fastify, servindo API e front buildado (React/Vite) no mesmo processo. Escuta em `127.0.0.1:8400`, nunca em `0.0.0.0`.
+- **`db`**: `postgres:16-alpine`, volume nomeado, sem porta publicada no host.
+- **nginx do host**: novo `sites-enabled` com `server_name` próprio, `proxy_pass` para `127.0.0.1:8400`, certificado Let's Encrypt, no mesmo caminho do `vps.dougllassillva.com.br`.
+
+Mapa: MapLibre com tiles vetoriais do OpenFreeMap (sem chave e sem violar a política de uso dos tiles públicos do OSM). **A validar no primeiro passo.**
+
+## Fluxo de dado e moderação
+
+**Levantamento (dono):** painel com camada de satélite e Street View. Clica no ponto, informa tipo (PCD ou idoso), quantidade, endereço e referência visual. Data de verificação automática. Status `verificada`.
+
+**Reporte público de vaga nova (sem login):** tipo, quantidade estimada, pino arrastável, foto opcional, comentário curto. Entra como `pendente`. Antiabuso sem captcha no início: 5 reportes por IP por dia (IP guardado só como hash com sal por 24h), honeypot invisível, limite de tamanho.
+
+**Moderação (dono):** login próprio com senha em hash e cookie HttpOnly. Basic auth descartado por ser péssimo em celular. Aprovar cria a vaga com `fonte=reporte_usuario`.
+
+**Erro e ocupação (qualquer pessoa):** dois botões por vaga, "não existe mais" e "ocupada indevidamente".
+- 3 relatos de "não existe mais" em 90 dias mudam a vaga para `em_verificacao`, com aparência distinta. Ela nunca desaparece sozinha, o que impede vandalismo.
+- Ocupação vira contador agregado de 30 dias ("3 relatos neste mês"), sem foto de placa e sem identificar ninguém.
+
+**Casos extremos:**
+- Duplicata a menos de 25 metros com o mesmo tipo é barrada na aprovação, com aviso ao moderador.
+- Reporte com coordenada fora dos dois municípios é recusado com mensagem clara.
+- Sem permissão de GPS, a pessoa busca por endereço e posiciona o pino à mão.
+
+**Privacidade:** sem conta de usuário, sem IP armazenado em claro, sem analytics de terceiro.
+
+8. **Workflow de execução: PRD vivo com sprints, importado do Muse como skill `prd-vivo`.**
+   Alternativa considerada: só o design neste `PR.md` e ir codando por demanda. Motivo da escolha: o ciclo de sprint (registra antes de codar, executa uma por vez, testa, atualiza o documento depois do teste) é o que impede o projeto de inchar e o que mantém este arquivo vivo em vez de virar documento morto.
+   Ajuste registrado na importação: a skill original é para projeto que já tem código, e este não tem. O gatilho foi corrigido no acervo para não disparar errado, e o `PR.md` continua sendo o documento até a Sprint 0 gerar código.
+
+9. **Nome: Vaga Acessível, com domínio `vagaacessivel.com.br`.**
+   Candidato preferido era "Vaga Certa", descartado por medição: `vagacerta.com.br` está registrado (titular F R FERREIRA DA SILVA) e o `.com` também. `vagaacessivel.com.br` e `vagaacessivel.com` responderam "No match" no whois em 10/12/2026, portanto livres.
+   Consequência aceita: "acessível" comunica PCD com clareza e idoso nem tanto, então o título da página e o H1 carregam o termo literal "vagas para PCD e idoso". Nome de marca não faz o trabalho do SEO.
+   Custo: registro no Registro.br, ordem de R$ 40 por ano.
+
+## Sprints
+
+Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
+
+### Sprint 0: fundação no ar
+- **Objetivo**: `https://<domínio>/health` respondendo `ok` em produção.
+- **Escopo**: repositório, `docker-compose.yml` (app Node 24 + Fastify e db Postgres 16 sem porta publicada), volume, `site-enabled` do nginx com cert Let's Encrypt, rota de health.
+- **Fora de escopo**: mapa, banco com tabela, qualquer tela.
+- **Critério de aceite**: `docker compose up -d` sobe os dois containers; health responde pela internet; container não escuta em `0.0.0.0`; reiniciar a VPS traz o serviço de volta sozinho (`restart: unless-stopped`).
+
+### Sprint 1: mapa na tela
+- **Objetivo**: mapa abre no celular com três vagas de teste.
+- **Escopo**: MapLibre com tiles do OpenFreeMap (validar primeiro, se falhar trocar por MapTiler), tabela `vagas`, seed de três pontos em Sapiranga, popup com tipo, endereço e data de verificação, filtro PCD e idoso.
+- **Fora de escopo**: painel de admin, reporte público, banco alimentado por dado real.
+- **Critério de aceite**: abre em Android e iPhone, `?tipo=pcd` filtra, popup correto, carrega em menos de 3 s em 4G simulado, e o teste roda a partir do geojson de seed.
+
+### Sprint 2: inventário real
+- **Objetivo**: as primeiras 20 vagas de Sapiranga no ar, levantadas por satélite e Street View.
+- **Escopo**: login do dono, painel com satélite e Street View, formulário de vaga, data de verificação automática, comando `npm run export`, e o levantamento em si.
+- **Fora de escopo**: Campo Bom, moderação de reporte.
+- **Critério de aceite**: 20 vagas no banco com coordenada conferida, export gera `vagas.geojson`, mapa mostra as 20, e reimportar em banco vazio reproduz exatamente o mesmo conjunto.
+
+### Sprint 3: reporte de vaga nova
+- **Objetivo**: qualquer pessoa indica uma vaga sem login, e ela aparece depois da sua aprovação.
+- **Escopo**: formulário público com pino arrastável, foto opcional, limite de 5 por IP por dia (hash com sal de 24h), honeypot, fila de moderação no painel, bloqueio de duplicata a menos de 25 m, recusa de coordenada fora dos dois municípios.
+- **Fora de escopo**: reporte de erro em vaga existente.
+- **Critério de aceite**: reporte entra como pendente e não aparece no mapa público; aprovar cria a vaga; rejeitar arquiva com motivo; sexto reporte do mesmo IP no dia é bloqueado com mensagem clara; duplicata em 24 m é barrada com aviso; coordenada em outro município devolve a mensagem de fora de área.
+
+### Sprint 4: erro e ocupação irregular
+- **Objetivo**: a comunidade sinaliza vaga que sumiu e vaga mal ocupada, sem acusar ninguém.
+- **Escopo**: botão "não existe mais" com 3 relatos em 90 dias mudando o status para `em_verificacao` e alterando a aparência no mapa; botão "ocupada indevidamente" com contador agregado de 30 dias; nenhuma remoção automática.
+- **Fora de escopo**: notificação à prefeitura (registrado como não-objetivo por decisão do Douglas).
+- **Critério de aceite**: os 3 relatos mudam o status e o mapa mostra a diferença; a vaga não desaparece sozinha; o contador expira em 30 dias; nenhum dado pessoal é gravado no relato.
+
+### Sprint 5: acessibilidade, PWA e honestidade do dado
+- **Objetivo**: o app passa no critério WCAG 2.1 AA e se comporta como app instalado.
+- **Escopo**: manifesto e instalação na tela inicial, alvos de toque grandes, contraste, navegação por leitor de tela, texto redimensionável, marcação "não verificada há mais de 12 meses".
+- **Fora de escopo**: app nativo.
+- **Critério de aceite**: navegação completa pelo TalkBack no Android, contraste conferido, funciona com fonte do sistema em 200%, instala na tela inicial, e a vaga antiga mostra o aviso de verificação.
+
+### Sprint 6: operação
+- **Objetivo**: o projeto sobrevive a você ficar uma semana fora.
+- **Escopo**: backup diário por `pg_dump` com retenção, export semanal do inventário para o Git, README com o passo a passo de subir, backup e restaurar, e teste de restauração de verdade.
+- **Fora de escopo**: monitoramento externo, alerta.
+- **Critério de aceite**: restaurar do backup num container limpo devolve o inventário completo; README permite a uma pessoa de fora subir do zero.
+
+## Pendências
+
+- **Registrar o domínio** `vagaacessivel.com.br` no Registro.br. Enquanto não estiver registrado, a Sprint 0 usa `estacionamentos.dougllassillva.com.br` provisoriamente.
+- **Validar o OpenFreeMap** na Sprint 1. Se falhar, a troca é para MapTiler com chave gratuita.
+- **Estratégia de testes**: cada sprint tem critério de aceite próprio; teste automatizado entra junto com a primeira rota que tiver regra de negócio (Sprint 3).
