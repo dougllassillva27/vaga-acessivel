@@ -160,6 +160,13 @@ body {
   outline-offset: 2px;
 }
 
+.popup-acoes .popup-rota {
+  flex: 1 1 100%;
+  background: #1a73e8;
+  border-color: #1a73e8;
+  color: #ffffff;
+}
+
 .popup-msg {
   font-size: 0.85rem;
   font-weight: 600;

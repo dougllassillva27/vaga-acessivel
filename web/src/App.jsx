@@ -43,6 +43,7 @@ export default function App() {
         ? `<span class="popup-meta">${p.ocupada_30d} relato(s) de ocupação em 30 dias</span>`
         : '',
       '<div class="popup-acoes">' +
+        '<button type="button" class="popup-rota" data-acao="rota">Ir até o local</button>' +
         '<button type="button" data-acao="sumiu">Não existe mais</button>' +
         '<button type="button" data-acao="ocupada">Ocupada indevidamente</button>' +
         '</div>',
@@ -57,9 +58,29 @@ export default function App() {
     elemento.querySelectorAll('[data-acao]').forEach((botao) => {
       botao.addEventListener('click', (evento) => {
         evento.stopPropagation()
-        acoesRef.current.sinalizarVaga(props.id, botao.getAttribute('data-acao'), popup, props)
+        const acao = botao.getAttribute('data-acao')
+        if (acao === 'rota') {
+          abrirRota(props)
+          return
+        }
+        acoesRef.current.sinalizarVaga(props.id, acao, popup, props)
       })
     })
+  }
+
+  const abrirRota = (p) => {
+    const lat = Number(p.lat)
+    const lon = Number(p.lon)
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
+
+    const rotulo = encodeURIComponent(`Vaga ${p.tipo === 'pcd' ? 'PCD' : 'idoso'}${p.endereco ? ' - ' + p.endereco : ''}`)
+    const android = /Android/i.test(navigator.userAgent)
+
+    if (android) {
+      window.location.href = `geo:${lat},${lon}?q=${lat},${lon}(${rotulo})`
+      return
+    }
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`, '_blank', 'noopener')
   }
 
   const sinalizarVaga = async (vagaId, tipo, popup, props) => {

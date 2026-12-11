@@ -61,7 +61,9 @@ app.get('/api/vagas', async (request) => {
         fonte: v.fonte,
         status: v.status,
         verificado_em: v.verificado_em,
-        ocupada_30d: v.ocupada_30d
+        ocupada_30d: v.ocupada_30d,
+        lat: v.lat,
+        lon: v.lon
       }
     }))
   }
