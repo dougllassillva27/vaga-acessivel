@@ -2,10 +2,14 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
+import fastifyCookie from '@fastify/cookie'
 import { pool, migrate, seedIfEmpty } from './db.js'
+import { registerAdmin } from './admin.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = Fastify({ logger: true })
+
+await app.register(fastifyCookie)
 
 app.get('/health', async (request, reply) => {
   try {
@@ -54,6 +58,8 @@ app.get('/api/vagas', async (request) => {
     }))
   }
 })
+
+await registerAdmin(app)
 
 await app.register(fastifyStatic, {
   root: path.join(__dirname, '..', 'public'),

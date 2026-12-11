@@ -1,0 +1,159 @@
+import { verificarSenha, criarToken, tokenValido, cookieDaRequisicao, nomeDoCookie } from './auth.js'
+import { pool } from './db.js'
+
+const MAX_TENTATIVAS = 5
+const JANELA_MS = 15 * 60 * 1000
+const tentativas = new Map()
+
+function bloqueado(ip) {
+  const registro = tentativas.get(ip)
+  if (!registro) return false
+  if (Date.now() > registro.ate) {
+    tentativas.delete(ip)
+    return false
+  }
+  return registro.total >= MAX_TENTATIVAS
+}
+
+function registrarFalha(ip) {
+  const registro = tentativas.get(ip) || { total: 0, ate: Date.now() + JANELA_MS }
+  registro.total += 1
+  tentativas.set(ip, registro)
+}
+
+const OPCOES_COOKIE = {
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: true,
+  path: '/',
+  maxAge: 7 * 24 * 60 * 60
+}
+
+export async function registerAdmin(app) {
+  app.post('/api/admin/login', async (request, reply) => {
+    const ip = request.ip
+    if (bloqueado(ip)) {
+      reply.code(429)
+      return { erro: 'Muitas tentativas. Aguarde 15 minutos.' }
+    }
+
+    const senha = String(request.body?.senha || '')
+    const hashConfigurado = process.env.ADMIN_PASSWORD_HASH
+
+    if (!hashConfigurado) {
+      reply.code(500)
+      return { erro: 'Painel sem senha configurada.' }
+    }
+
+    if (!senha || !verificarSenha(senha, hashConfigurado)) {
+      registrarFalha(ip)
+      reply.code(401)
+      return { erro: 'Senha incorreta.' }
+    }
+
+    tentativas.delete(ip)
+    reply.setCookie(nomeDoCookie, criarToken(), OPCOES_COOKIE)
+    return { logado: true }
+  })
+
+  app.post('/api/admin/logout', async (request, reply) => {
+    reply.clearCookie(nomeDoCookie, { path: '/' })
+    return { logado: false }
+  })
+
+  app.get('/api/admin/sessao', async (request) => {
+    return { logado: tokenValido(cookieDaRequisicao(request)) }
+  })
+
+  const exigirLogin = async (request, reply) => {
+    if (!tokenValido(cookieDaRequisicao(request))) {
+      reply.code(401)
+      return reply.send({ erro: 'Sessao expirada. Entre novamente.' })
+    }
+  }
+
+  app.get('/api/admin/vagas', { preHandler: exigirLogin }, async () => {
+    const { rows } = await pool.query(
+      `select id, tipo, quantidade, endereco, referencia, lat, lon, fonte, status, verificado_em
+         from vagas order by id desc`
+    )
+    return { vagas: rows }
+  })
+
+  app.post('/api/admin/vagas', { preHandler: exigirLogin }, async (request, reply) => {
+    const corpo = request.body || {}
+    const tipo = corpo.tipo
+    const quantidade = Number(corpo.quantidade || 1)
+    const lat = Number(corpo.lat)
+    const lon = Number(corpo.lon)
+
+    if (tipo !== 'pcd' && tipo !== 'idoso') {
+      reply.code(400)
+      return { erro: 'Tipo deve ser pcd ou idoso.' }
+    }
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      reply.code(400)
+      return { erro: 'Coordenada invalida. Clique no mapa para marcar o ponto.' }
+    }
+    if (!dentroDaArea(lat, lon)) {
+      reply.code(400)
+      return { erro: 'Ponto fora da area de Sapiranga e Campo Bom.' }
+    }
+
+    const { rows } = await pool.query(
+      `insert into vagas (tipo, quantidade, endereco, referencia, lat, lon, fonte, status, verificado_em)
+       values ($1, $2, $3, $4, $5, $6, 'manual', 'verificada', current_date)
+       returning id, tipo, quantidade, endereco, referencia, lat, lon, fonte, status, verificado_em`,
+      [tipo, quantidade, corpo.endereco || null, corpo.referencia || null, lat, lon]
+    )
+    reply.code(201)
+    return { vaga: rows[0] }
+  })
+
+  app.delete('/api/admin/vagas/:id', { preHandler: exigirLogin }, async (request, reply) => {
+    const id = Number(request.params.id)
+    if (!Number.isInteger(id)) {
+      reply.code(400)
+      return { erro: 'Id invalido.' }
+    }
+    const { rowCount } = await pool.query('delete from vagas where id = $1', [id])
+    if (rowCount === 0) {
+      reply.code(404)
+      return { erro: 'Vaga nao encontrada.' }
+    }
+    return { removida: id }
+  })
+
+  app.get('/api/admin/export', { preHandler: exigirLogin }, async (request, reply) => {
+    const { rows } = await pool.query(
+      `select tipo, quantidade, endereco, referencia, lat, lon, fonte, status, verificado_em
+         from vagas where status <> 'removida' order by id`
+    )
+    const geojson = {
+      type: 'FeatureCollection',
+      gerado_em: new Date().toISOString(),
+      features: rows.map((v) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [v.lon, v.lat] },
+        properties: {
+          tipo: v.tipo,
+          quantidade: v.quantidade,
+          endereco: v.endereco,
+          referencia: v.referencia,
+          fonte: v.fonte,
+          status: v.status,
+          verificado_em: v.verificado_em
+        }
+      }))
+    }
+    reply.header('Content-Disposition', 'attachment; filename="vagas.geojson"')
+    reply.type('application/geo+json')
+    return geojson
+  })
+}
+
+const AREA = { latMin: -29.75, latMax: -29.58, lonMin: -51.1, lonMax: -50.95 }
+
+export function dentroDaArea(lat, lon) {
+  return lat >= AREA.latMin && lat <= AREA.latMax && lon >= AREA.lonMin && lon <= AREA.lonMax
+}

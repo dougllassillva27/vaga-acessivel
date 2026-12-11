@@ -1,0 +1,258 @@
+import { useEffect, useRef, useState } from 'react'
+import maplibregl from 'maplibre-gl'
+
+const SATELITE = {
+  version: 8,
+  sources: {
+    esri: {
+      type: 'raster',
+      tiles: [
+        'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+      ],
+      tileSize: 256,
+      attribution: 'Imagens: Esri, Maxar, Earthstar Geographics'
+    },
+    etiquetas: {
+      type: 'raster',
+      tiles: ['https://tiles.openfreemap.org/styles/liberty/{z}/{x}/{y}.png'],
+      tileSize: 256
+    }
+  },
+  layers: [{ id: 'satelite', type: 'raster', source: 'esri' }]
+}
+
+const ITENS_VAZIOS = { tipo: 'pcd', quantidade: 1, endereco: '', referencia: '' }
+
+export default function Admin() {
+  const mapaRef = useRef(null)
+  const mapa = useRef(null)
+  const marcador = useRef(null)
+  const [logado, setLogado] = useState(null)
+  const [senha, setSenha] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [vagas, setVagas] = useState([])
+  const [ponto, setPonto] = useState(null)
+  const [form, setForm] = useState(ITENS_VAZIOS)
+  const [coletando, setColetando] = useState(false)
+
+  const pedir = async (url, opcoes = {}) => {
+    const resposta = await fetch(url, { credentials: 'same-origin', ...opcoes })
+    if (resposta.status === 401) {
+      setLogado(false)
+      throw new Error('Sessão expirada')
+    }
+    return resposta
+  }
+
+  const carregarVagas = async () => {
+    try {
+      const r = await pedir('/api/admin/vagas')
+      const dados = await r.json()
+      setVagas(dados.vagas || [])
+    } catch (e) {
+      setAviso(e.message)
+    }
+  }
+
+  useEffect(() => {
+    fetch('/api/admin/sessao', { credentials: 'same-origin' })
+      .then((r) => r.json())
+      .then((d) => setLogado(Boolean(d.logado)))
+      .catch(() => setLogado(false))
+  }, [])
+
+  useEffect(() => {
+    if (logado) carregarVagas()
+  }, [logado])
+
+  useEffect(() => {
+    if (!logado || !mapaRef.current || mapa.current) return
+    const m = new maplibregl.Map({
+      container: mapaRef.current,
+      style: SATELITE,
+      center: [-51.006475, -29.638144],
+      zoom: 17,
+      attributionControl: { compact: true }
+    })
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+    m.on('click', (evento) => {
+      const { lng, lat } = evento.lngLat
+      setPonto({ lat, lon: lng })
+      if (marcador.current) marcador.current.remove()
+      marcador.current = new maplibregl.Marker({ color: '#6fb3ff' }).setLngLat([lng, lat]).addTo(m)
+      setColetando(false)
+    })
+    mapa.current = m
+  }, [logado])
+
+  const entrar = async (evento) => {
+    evento.preventDefault()
+    setAviso('')
+    const r = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ senha })
+    })
+    const dados = await r.json()
+    if (!r.ok) {
+      setAviso(dados.erro || 'Falha no login')
+      return
+    }
+    setSenha('')
+    setLogado(true)
+  }
+
+  const salvar = async (evento) => {
+    evento.preventDefault()
+    if (!ponto) {
+      setAviso('Clique no mapa para marcar o ponto da vaga.')
+      return
+    }
+    const r = await pedir('/api/admin/vagas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...form, quantidade: Number(form.quantidade), ...ponto })
+    })
+    const dados = await r.json()
+    if (!r.ok) {
+      setAviso(dados.erro || 'Não foi possível salvar')
+      return
+    }
+    setAviso('Vaga salva.')
+    setForm(ITENS_VAZIOS)
+    if (marcador.current) {
+      marcador.current.remove()
+      marcador.current = null
+    }
+    setPonto(null)
+    carregarVagas()
+  }
+
+  const excluir = async (id) => {
+    if (!window.confirm(`Excluir a vaga ${id}?`)) return
+    await pedir(`/api/admin/vagas/${id}`, { method: 'DELETE' })
+    carregarVagas()
+  }
+
+  const sair = async () => {
+    await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' })
+    setLogado(false)
+  }
+
+  if (logado === null) {
+    return <p className="admin-carregando">Verificando sessão…</p>
+  }
+
+  if (!logado) {
+    return (
+      <main className="admin-login">
+        <h1>Painel do Vaga Acessível</h1>
+        <form onSubmit={entrar}>
+          <label htmlFor="senha">Senha do painel</label>
+          <input
+            id="senha"
+            type="password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+          <button type="submit">Entrar</button>
+        </form>
+        {aviso && <p role="alert" className="aviso">{aviso}</p>}
+      </main>
+    )
+  }
+
+  const streetView = ponto
+    ? `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ponto.lat},${ponto.lon}`
+    : null
+
+  return (
+    <div className="admin">
+      <header className="admin-topo">
+        <h1>Painel</h1>
+        <div className="admin-acoes">
+          <a className="botao-secundario" href="/api/admin/export">Exportar GeoJSON</a>
+          <button type="button" className="botao-secundario" onClick={sair}>Sair</button>
+        </div>
+      </header>
+
+      <div className="admin-corpo">
+        <div className="admin-mapa" ref={mapaRef} aria-label="Mapa de trabalho com imagem de satélite" />
+
+        <form className="admin-form" onSubmit={salvar}>
+          <p className="dica">
+            {ponto
+              ? `Ponto marcado: ${ponto.lat.toFixed(6)}, ${ponto.lon.toFixed(6)}`
+              : 'Clique no mapa para marcar a vaga.'}
+          </p>
+
+          {streetView && (
+            <a className="botao-secundario" href={streetView} target="_blank" rel="noreferrer">
+              Abrir Street View neste ponto
+            </a>
+          )}
+
+          <label htmlFor="tipo">Tipo</label>
+          <select id="tipo" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+            <option value="pcd">Pessoa com deficiência</option>
+            <option value="idoso">Idoso</option>
+          </select>
+
+          <label htmlFor="quantidade">Quantidade de vagas</label>
+          <input
+            id="quantidade"
+            type="number"
+            min="1"
+            max="50"
+            value={form.quantidade}
+            onChange={(e) => setForm({ ...form, quantidade: e.target.value })}
+          />
+
+          <label htmlFor="endereco">Endereço</label>
+          <input
+            id="endereco"
+            type="text"
+            placeholder="Avenida João Corrêa, 793"
+            value={form.endereco}
+            onChange={(e) => setForm({ ...form, endereco: e.target.value })}
+          />
+
+          <label htmlFor="referencia">Referência visual</label>
+          <input
+            id="referencia"
+            type="text"
+            placeholder="em frente à farmácia"
+            value={form.referencia}
+            onChange={(e) => setForm({ ...form, referencia: e.target.value })}
+          />
+
+          <button type="submit" className="botao-primario">Salvar vaga</button>
+          {aviso && <p role="alert" className="aviso">{aviso}</p>}
+        </form>
+      </div>
+
+      <section className="admin-lista">
+        <h2>{vagas.length} vaga(s) cadastrada(s)</h2>
+        <ul>
+          {vagas.map((v) => (
+            <li key={v.id}>
+              <span className={v.tipo === 'pcd' ? 'etiqueta pcd' : 'etiqueta idoso'}>
+                {v.tipo === 'pcd' ? 'PCD' : 'Idoso'}
+              </span>
+              <span className="lista-endereco">{v.endereco || 'sem endereço'}</span>
+              <span className="lista-meta">
+                {v.quantidade}x · {v.fonte} · {String(v.verificado_em).slice(0, 10)}
+              </span>
+              <button type="button" className="botao-perigo" onClick={() => excluir(v.id)}>
+                Excluir
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}

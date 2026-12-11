@@ -118,6 +118,8 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **Escopo**: login do dono, painel com satélite e Street View, formulário de vaga, data de verificação automática, comando `npm run export`, e o levantamento em si.
 - **Fora de escopo**: Campo Bom, moderação de reporte.
 - **Critério de aceite**: 20 vagas no banco com coordenada conferida, export gera `vagas.geojson`, mapa mostra as 20, e reimportar em banco vazio reproduz exatamente o mesmo conjunto.
+- **Estado**: em andamento. Painel entregue e testado em 11/12/2026: login com senha em scrypt e cookie HttpOnly, lista de vagas, criação com clique no mapa mais formulário, exclusão, exportação em GeoJSON, satélite do Esri com botão que abre o Street View no ponto marcado. Validação: criação dentro da área devolve 201; ponto fora da área, tipo inválido e coordenada ausente devolvem 400; `/admin` renderiza a tela de login; rota de admin sem cookie devolve 401.
+  **Bloqueio do levantamento**: o satélite do Esri não passa de z19 nessa área e não permite ler o símbolo no asfalto, medido e registrado nas lições. As 20 vagas reais dependem de Street View ou de conhecimento local, e não foram inventadas.
 
 ### Sprint 3: reporte de vaga nova
 - **Objetivo**: qualquer pessoa indica uma vaga sem login, e ela aparece depois da sua aprovação.
@@ -156,6 +158,9 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **A credencial do Cloudflare que o certbot usa serve para criar registro DNS**, então subdomínio novo não depende de abrir o painel.
 - **`gzip on` no `nginx.conf` não comprime JS.** O `gzip_types` daquele arquivo está comentado, e o default é só `text/html`. Medir peso pelo nginx, nunca direto na porta do app: o app entrega 1,28 MB e o nginx com `gzip_types` entrega 355 KB.
 - **Screenshot do Chromium snap não sai do sandbox.** `--screenshot` responde "bytes written" mas o arquivo fica no `/tmp` privado do snap. Para provar renderização, usar `--dump-dom` e conferir o estado no DOM.
+- **`docker compose` interpola `$` dentro do valor lido do `.env`.** Um hash no formato `scrypt$salt$hash` chega ao container como a string `scrypt`, sem erro, apenas com um `warning` de "variable is not set". Qualquer segredo com `$` precisa de separador alternativo (foi adotado `scrypt:salt:hash`) ou de escape `$$`.
+- **Não gerar hash de senha em Python para verificar em Node.** `hashlib.scrypt` com `bytes.fromhex(salt)` usa 16 bytes de salt, e o `crypto.scryptSync` do Node trata a mesma string hex como UTF-8, com 32 bytes. Os dois nunca validam entre si. O hash tem que ser gerado pelo mesmo runtime que verifica: `scripts/gerar-hash-admin.mjs`, rodado via `docker run --rm -v <projeto>:/w -w /w node:24-alpine`.
+- **Satélite não serve para levantar vaga PCD.** No Esri World Imagery a área urbana de Sapiranga tem imagem até z19 (0,3 m por pixel), e z20 e z21 devolvem "Map data not yet available". Em z19 o símbolo de acessibilidade pintado no asfalto fica com poucos pixels e a leitura é impossível, inclusive com modelo de visão. O levantamento depende de Street View ou de conferência em campo.
 
 ## Histórico
 
