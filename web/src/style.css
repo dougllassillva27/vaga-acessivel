@@ -83,9 +83,58 @@ body {
   color: #06121f;
 }
 
-.mapa {
+.area-mapa {
   flex: 1;
   min-height: 320px;
+  position: relative;
+}
+
+.mapa {
+  position: absolute;
+  inset: 0;
+}
+
+.legenda {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: rgba(11, 11, 11, 0.92);
+  font-size: 0.85rem;
+  color: var(--texto);
+  /* nao intercepta o arrasto do mapa */
+  pointer-events: none;
+}
+
+.legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Bolinha igual a do pino. O anel claro separa do fundo do mapa sem depender
+   so da cor, e o texto ao lado cumpre o requisito de nao usar cor como unico
+   meio de informacao (WCAG 1.4.1). */
+.legenda-cor {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.legenda-cor.pcd {
+  background: var(--pcd);
+}
+
+.legenda-cor.idoso {
+  background: var(--idoso);
 }
 
 .rodape {
@@ -108,7 +157,7 @@ body {
 }
 
 .lista-vagas {
-  margin: 0 16px 8px;
+  margin: 12px 16px 8px;
   border: 1px solid var(--borda);
   border-radius: 10px;
   background: var(--superficie);

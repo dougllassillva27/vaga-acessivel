@@ -249,7 +249,19 @@ export default function App() {
         ))}
       </div>
 
-      <main className="mapa" ref={mapaRef} aria-label="Mapa de vagas preferenciais" />
+      <main className="area-mapa">
+        <div className="mapa" ref={mapaRef} aria-label="Mapa de vagas preferenciais" />
+        <div className="legenda" role="group" aria-label="Legenda das cores do mapa">
+          <span className="legenda-item">
+            <span className="legenda-cor pcd" aria-hidden="true" />
+            Vaga PCD
+          </span>
+          <span className="legenda-item">
+            <span className="legenda-cor idoso" aria-hidden="true" />
+            Vaga idoso
+          </span>
+        </div>
+      </main>
 
       <details className="lista-vagas">
         <summary>Ver a lista de vagas ({vagas.length})</summary>
