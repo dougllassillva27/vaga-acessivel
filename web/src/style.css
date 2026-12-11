@@ -169,8 +169,52 @@ body {
   min-height: 48px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   cursor: pointer;
   font-weight: 600;
+}
+
+/* Seta que gira ao abrir: afordancia visual de que aquilo abre e fecha. */
+.seta {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-right: 2px;
+  border-right: 2px solid var(--texto);
+  border-bottom: 2px solid var(--texto);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s ease;
+}
+
+.lista-vagas[open] .seta {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.botao-fechar-lista {
+  width: 100%;
+  min-height: var(--toque);
+  margin: 12px 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--borda);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-fechar-lista:hover {
+  border-color: var(--texto-fraco);
+}
+
+.botao-fechar-lista:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 2px;
 }
 
 .lista-vagas summary:focus-visible {

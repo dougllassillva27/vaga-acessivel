@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { escaparHtml } from './escape.js'
+import { separarSobrepostas } from './sobrepostas.js'
 
 const ESTILO = 'https://tiles.openfreemap.org/styles/liberty'
 const CENTRO = [-51.006475, -29.638144]
@@ -25,9 +26,11 @@ function formatarData(iso) {
 export default function App() {
   const mapaRef = useRef(null)
   const mapa = useRef(null)
+  const listaRef = useRef(null)
   const [filtro, setFiltro] = useState(filtroDaUrl)
   const [vagas, setVagas] = useState([])
   const [estado, setEstado] = useState('carregando')
+  const [listaAberta, setListaAberta] = useState(false)
   const acoesRef = useRef({})
 
   const htmlPopup = (p, mensagem) => {
@@ -113,6 +116,16 @@ export default function App() {
 
   acoesRef.current = { htmlPopup, ligarBotoes, sinalizarVaga }
 
+  // Fecha pelo botao e devolve o foco ao titulo, para quem usa teclado ou
+  // leitor de tela nao ficar perdido no fim de uma lista que sumiu.
+  const fecharLista = () => {
+    const elemento = listaRef.current
+    if (!elemento) return
+    elemento.open = false
+    const sumario = elemento.querySelector('summary')
+    if (sumario) sumario.focus()
+  }
+
   useEffect(() => {
     const url = new URL(window.location.href)
     if (filtro === 'todos') url.searchParams.delete('tipo')
@@ -155,7 +168,7 @@ export default function App() {
     if (!m || estado !== 'pronto') return
 
     const fonte = 'vagas'
-    const dados = { type: 'FeatureCollection', features: vagas }
+    const dados = { type: 'FeatureCollection', features: separarSobrepostas(vagas) }
 
     if (m.getSource(fonte)) {
       m.getSource(fonte).setData(dados)
@@ -263,8 +276,15 @@ export default function App() {
         </div>
       </main>
 
-      <details className="lista-vagas">
-        <summary>Ver a lista de vagas ({vagas.length})</summary>
+      <details
+        className="lista-vagas"
+        ref={listaRef}
+        onToggle={(evento) => setListaAberta(evento.currentTarget.open)}
+      >
+        <summary>
+          <span>{listaAberta ? 'Fechar a lista de vagas' : `Ver a lista de vagas (${vagas.length})`}</span>
+          <span className="seta" aria-hidden="true" />
+        </summary>
         <p className="dica">
           Esta lista tem as mesmas informações do mapa e serve para quem navega por leitor de tela ou prefere
           texto.
@@ -292,6 +312,9 @@ export default function App() {
             )
           })}
         </ul>
+        <button type="button" className="botao-fechar-lista" onClick={fecharLista}>
+          <span aria-hidden="true">✕</span> Fechar a lista
+        </button>
       </details>
 
       <footer className="rodape">
