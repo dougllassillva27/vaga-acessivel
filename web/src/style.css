@@ -107,59 +107,63 @@ body {
   align-items: center;
 }
 
-.card-vaga {
-  margin: 0 16px 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--borda);
-  border-radius: 12px;
-  background: var(--superficie);
+.popup-vaga {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  color: #111;
+  min-width: 200px;
 }
 
-.card-topo {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+.popup-vaga strong {
+  font-size: 1.05rem;
 }
 
-.fechar {
-  min-height: 40px;
-  min-width: 40px;
-  padding: 0;
-  font-size: 1.4rem;
-  line-height: 1;
-}
-
-.card-endereco {
-  margin: 0;
+.popup-linha {
   font-size: 0.95rem;
-  color: var(--texto-fraco);
+  line-height: 1.35;
 }
 
-.card-meta {
-  margin: 0;
+.popup-meta {
+  font-size: 0.8rem;
+  color: #555;
+}
+
+.popup-alerta {
   font-size: 0.85rem;
-  color: var(--texto-fraco);
+  font-weight: 600;
+  color: #8a5a00;
 }
 
-.card-alerta {
-  margin: 0;
-  font-size: 0.9rem;
-  color: #ffd479;
-}
-
-.card-acoes {
+.popup-acoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+  margin-top: 4px;
 }
 
-.card-acoes .botao-secundario {
-  flex: 1 1 160px;
-  font-size: 0.9rem;
+.popup-acoes button {
+  flex: 1 1 120px;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1.5px solid #c9c9c9;
+  background: #f4f4f4;
+  color: #111;
+  cursor: pointer;
+}
+
+.popup-acoes button:focus-visible {
+  outline: 3px solid #1a73e8;
+  outline-offset: 2px;
+}
+
+.popup-msg {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1a5c1a;
 }
 
 .indicar {
@@ -224,9 +228,18 @@ textarea {
 
 .maplibregl-popup-content {
   color: #111;
+  background: #ffffff;
   font-size: 1rem;
-  padding: 12px 14px;
-  border-radius: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.maplibregl-popup-close-button {
+  width: 40px;
+  height: 40px;
+  font-size: 1.5rem;
+  color: #333;
 }
 
 @media (min-width: 720px) {

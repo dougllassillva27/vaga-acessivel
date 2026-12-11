@@ -27,42 +27,63 @@ export default function App() {
   const [filtro, setFiltro] = useState(filtroDaUrl)
   const [vagas, setVagas] = useState([])
   const [estado, setEstado] = useState('carregando')
-  const [selecionada, setSelecionada] = useState(null)
-  const [avisoSinal, setAvisoSinal] = useState('')
-  const [enviandoSinal, setEnviandoSinal] = useState(false)
+  const acoesRef = useRef({})
 
-  const fecharCard = () => {
-    setSelecionada(null)
-    setAvisoSinal('')
-    if (mapa.current?.getLayer('vagas-selecionada')) {
-      mapa.current.setFilter('vagas-selecionada', ['==', ['get', 'id'], -1])
-    }
+  const htmlPopup = (p, mensagem) => {
+    const titulo = p.tipo === 'pcd' ? 'Vaga PCD' : 'Vaga para idoso'
+    const linhas = [
+      `<strong>${titulo}</strong>`,
+      `<span class="popup-linha">${p.quantidade} vaga(s) · ${p.endereco || 'sem endereço'}</span>`,
+      p.referencia ? `<span class="popup-linha">${p.referencia}</span>` : '',
+      `<span class="popup-meta">verificada em ${formatarData(p.verificado_em)}</span>`,
+      p.status === 'em_verificacao'
+        ? '<span class="popup-alerta">Em verificação pela comunidade</span>'
+        : '',
+      p.ocupada_30d > 0
+        ? `<span class="popup-meta">${p.ocupada_30d} relato(s) de ocupação em 30 dias</span>`
+        : '',
+      '<div class="popup-acoes">' +
+        '<button type="button" data-acao="sumiu">Não existe mais</button>' +
+        '<button type="button" data-acao="ocupada">Ocupada indevidamente</button>' +
+        '</div>',
+      mensagem ? `<span class="popup-msg">${mensagem}</span>` : ''
+    ]
+    return `<div class="popup-vaga">${linhas.filter(Boolean).join('')}</div>`
   }
 
-  const sinalizar = async (tipo) => {
-    if (!selecionada) return
-    setEnviandoSinal(true)
-    setAvisoSinal('')
+  const ligarBotoes = (popup, props) => {
+    const elemento = popup.getElement()
+    if (!elemento) return
+    elemento.querySelectorAll('[data-acao]').forEach((botao) => {
+      botao.addEventListener('click', (evento) => {
+        evento.stopPropagation()
+        acoesRef.current.sinalizarVaga(props.id, botao.getAttribute('data-acao'), popup, props)
+      })
+    })
+  }
+
+  const sinalizarVaga = async (vagaId, tipo, popup, props) => {
     try {
-      const r = await fetch(`/api/vagas/${selecionada.id}/sinalizar`, {
+      const r = await fetch(`/api/vagas/${vagaId}/sinalizar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tipo })
       })
       const dados = await r.json()
-      if (!r.ok) {
-        setAvisoSinal(dados.erro || 'Não foi possível registrar agora.')
-        return
-      }
-      setAvisoSinal(dados.mensagem)
+      const mensagem = r.ok ? dados.mensagem : dados.erro || 'Não foi possível registrar agora.'
       const atualizadas = await fetch(`/api/vagas?tipo=${filtro}`).then((x) => x.json())
       setVagas(atualizadas.features || [])
+      const nova = (atualizadas.features || []).find((f) => f.properties.id === vagaId)
+      const propsAtuais = nova ? nova.properties : props
+      popup.setHTML(htmlPopup(propsAtuais, mensagem))
+      ligarBotoes(popup, propsAtuais)
     } catch {
-      setAvisoSinal('Falha de conexão. Tente novamente.')
-    } finally {
-      setEnviandoSinal(false)
+      popup.setHTML(htmlPopup(props, 'Falha de conexão. Tente novamente.'))
+      ligarBotoes(popup, props)
     }
   }
+
+  acoesRef.current = { htmlPopup, ligarBotoes, sinalizarVaga }
 
   useEffect(() => {
     const url = new URL(window.location.href)
@@ -143,10 +164,26 @@ export default function App() {
 
       m.on('click', 'vagas-ponto', (evento) => {
         const p = evento.features[0].properties
-        setSelecionada(p)
-        setAvisoSinal('')
         m.setFilter('vagas-selecionada', ['==', ['get', 'id'], p.id])
-        m.easeTo({ center: evento.features[0].geometry.coordinates, offset: [0, -70], duration: 350 })
+
+        const popup = new maplibregl.Popup({
+          offset: 16,
+          closeButton: true,
+          maxWidth: '300px',
+          focusAfterOpen: false,
+          className: 'popup-vaga-container'
+        })
+          .setLngLat(evento.features[0].geometry.coordinates)
+          .setHTML(acoesRef.current.htmlPopup(p, ''))
+          .addTo(m)
+
+        popup.on('close', () => {
+          if (mapa.current?.getLayer('vagas-selecionada')) {
+            mapa.current.setFilter('vagas-selecionada', ['==', ['get', 'id'], -1])
+          }
+        })
+
+        acoesRef.current.ligarBotoes(popup, p)
       })
       m.on('mouseenter', 'vagas-ponto', () => {
         m.getCanvas().style.cursor = 'pointer'
@@ -185,60 +222,6 @@ export default function App() {
       </div>
 
       <main className="mapa" ref={mapaRef} aria-label="Mapa de vagas preferenciais" />
-
-      {selecionada && (
-        <section className="card-vaga" aria-live="polite">
-          <div className="card-topo">
-            <strong>{selecionada.tipo === 'pcd' ? 'Vaga PCD' : 'Vaga para idoso'}</strong>
-            <button
-              type="button"
-              className="fechar"
-              onClick={fecharCard}
-              aria-label="Fechar detalhes da vaga"
-            >
-              ×
-            </button>
-          </div>
-          <p className="card-endereco">
-            {selecionada.quantidade} vaga(s) · {selecionada.endereco || 'sem endereço'}
-            {selecionada.referencia ? ` · ${selecionada.referencia}` : ''}
-          </p>
-          <p className="card-meta">
-            verificada em {formatarData(selecionada.verificado_em)}
-            {selecionada.ocupada_30d > 0
-              ? ` · ${selecionada.ocupada_30d} relato(s) de ocupação em 30 dias`
-              : ''}
-          </p>
-          {selecionada.status === 'em_verificacao' && (
-            <p className="card-alerta">
-              Em verificação: a comunidade relatou que esta vaga pode não existir mais.
-            </p>
-          )}
-          <div className="card-acoes">
-            <button
-              type="button"
-              className="botao-secundario"
-              disabled={enviandoSinal}
-              onClick={() => sinalizar('sumiu')}
-            >
-              Não existe mais
-            </button>
-            <button
-              type="button"
-              className="botao-secundario"
-              disabled={enviandoSinal}
-              onClick={() => sinalizar('ocupada')}
-            >
-              Ocupada indevidamente
-            </button>
-          </div>
-          {avisoSinal && (
-            <p role="status" className="aviso">
-              {avisoSinal}
-            </p>
-          )}
-        </section>
-      )}
 
       <footer className="rodape">
         {estado === 'carregando' && <span>Carregando vagas…</span>}
