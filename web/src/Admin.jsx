@@ -8,6 +8,8 @@ export default function Admin() {
   const mapaRef = useRef(null)
   const mapa = useRef(null)
   const marcador = useRef(null)
+  const vagasRef = useRef([])
+  const jaEnquadrou = useRef(false)
   const [logado, setLogado] = useState(null)
   const [senha, setSenha] = useState('')
   const [aviso, setAviso] = useState('')
@@ -20,6 +22,7 @@ export default function Admin() {
   const [resultados, setResultados] = useState([])
   const [buscando, setBuscando] = useState(false)
   const [editando, setEditando] = useState(null)
+  const [buscandoEndereco, setBuscandoEndereco] = useState(false)
 
   const pedir = async (url, opcoes = {}) => {
     const resposta = await fetch(url, { credentials: 'same-origin', ...opcoes })
@@ -35,6 +38,16 @@ export default function Admin() {
       const r = await pedir('/api/admin/vagas')
       const dados = await r.json()
       setVagas(dados.vagas || [])
+      vagasRef.current = dados.vagas || []
+      desenharVagas(mapa.current, vagasRef.current)
+
+      const m = mapa.current
+      if (m && vagasRef.current.length && !jaEnquadrou.current) {
+        jaEnquadrou.current = true
+        const limites = new maplibregl.LngLatBounds()
+        for (const v of vagasRef.current) limites.extend([Number(v.lon), Number(v.lat)])
+        m.fitBounds(limites, { padding: 60, maxZoom: 16, duration: 0 })
+      }
     } catch (e) {
       setAviso(e.message)
     }
@@ -90,9 +103,14 @@ export default function Admin() {
       zoom: 17,
       // O satelite da Esri vai mais longe, mas o mapa de etiquetas usa o mesmo
       // OpenFreeMap com maxzoom 14. Teto unico para os dois mapas.
-      maxZoom: 18,
+      maxZoom: 19,
       attributionControl: { compact: true }
     })
+    m.on('load', () => desenharVagas(m, vagasRef.current))
+    // Diagnostico opt-in, igual ao mapa publico.
+    if (new URLSearchParams(window.location.search).has('debug')) {
+      window.__mapaAdmin = m
+    }
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
     m.on('click', (evento) => {
       const { lng, lat } = evento.lngLat
@@ -100,9 +118,65 @@ export default function Admin() {
       if (marcador.current) marcador.current.remove()
       marcador.current = new maplibregl.Marker({ color: '#6fb3ff' }).setLngLat([lng, lat]).addTo(m)
       setColetando(false)
+      preencherEndereco(lat, lng)
     })
     mapa.current = m
   }, [logado])
+
+  // Pinta no mapa as vagas ja cadastradas, para enxergar o que existe antes de
+  // criar outra no mesmo lugar.
+  const desenharVagas = (m, lista) => {
+    if (!m || !m.isStyleLoaded()) return
+    const fonte = 'vagas-admin'
+    const dados = {
+      type: 'FeatureCollection',
+      features: (lista || []).map((v) => ({
+        type: 'Feature',
+        properties: v,
+        geometry: { type: 'Point', coordinates: [Number(v.lon), Number(v.lat)] }
+      }))
+    }
+
+    if (m.getSource(fonte)) {
+      m.getSource(fonte).setData(dados)
+      return
+    }
+
+    m.addSource(fonte, { type: 'geojson', data: dados })
+    m.addLayer({
+      id: 'vagas-admin-ponto',
+      type: 'circle',
+      source: fonte,
+      paint: {
+        'circle-color': [
+          'case',
+          ['==', ['get', 'status'], 'em_verificacao'],
+          '#7a7a7a',
+          ['match', ['get', 'tipo'], 'pcd', '#1a73e8', '#b26a00']
+        ],
+        'circle-radius': 8,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#ffffff'
+      }
+    })
+  }
+
+  // Descobre o endereco do ponto e joga no formulario, para nao precisar
+  // copiar coordenada na mao e buscar depois.
+  const preencherEndereco = async (lat, lon) => {
+    setBuscandoEndereco(true)
+    try {
+      const r = await pedir(`/api/admin/reverso?lat=${lat}&lon=${lon}`)
+      const dados = await r.json()
+      if (!r.ok || !dados.endereco) return
+      setForm((atual) => ({ ...atual, endereco: dados.endereco }))
+      setTermo(dados.endereco)
+    } catch {
+      // sem endereco o marcador continua valido, so nao preenche o campo
+    } finally {
+      setBuscandoEndereco(false)
+    }
+  }
 
   // Marcador arrastavel: a posicao e corrigida com o dedo, sem precisar
   // acertar o clique de novo no ponto exato.
@@ -116,6 +190,7 @@ export default function Admin() {
     marcador.current.on('dragend', () => {
       const posicao = marcador.current.getLngLat()
       setPonto({ lat: posicao.lat, lon: posicao.lng })
+      preencherEndereco(posicao.lat, posicao.lng)
     })
   }
 
@@ -130,7 +205,8 @@ export default function Admin() {
     const alvo = { lat: Number(v.lat), lon: Number(v.lon) }
     setPonto(alvo)
     posicionarMarcador(alvo.lat, alvo.lon)
-    mapa.current?.flyTo({ center: [alvo.lon, alvo.lat], zoom: 17 })
+    setTermo(v.endereco || '')
+    mapa.current?.flyTo({ center: [alvo.lon, alvo.lat], zoom: 18 })
     setAviso(`Editando a vaga ${v.id}. Arraste o pino para corrigir a posição.`)
   }
 
@@ -328,6 +404,7 @@ export default function Admin() {
             {ponto
               ? `Ponto marcado: ${ponto.lat.toFixed(6)}, ${ponto.lon.toFixed(6)}`
               : 'Clique no mapa para marcar a vaga.'}
+            {buscandoEndereco ? ' Buscando o endereço deste ponto…' : ''}
           </p>
 
           {streetView && (

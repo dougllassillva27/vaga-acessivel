@@ -104,6 +104,70 @@ export async function registerAdmin(app) {
     }
   })
 
+  app.get('/api/admin/reverso', { preHandler: exigirLogin }, async (request, reply) => {
+    const lat = Number(request.query.lat)
+    const lon = Number(request.query.lon)
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      reply.code(400)
+      return { erro: 'Coordenada invalida.' }
+    }
+
+    const chave = `rev:${lat.toFixed(5)},${lon.toFixed(5)}`
+    const emCache = cacheBusca.get(chave)
+    if (emCache && Date.now() - emCache.quando < JANELA_CACHE_MS) {
+      return { endereco: emCache.dados }
+    }
+
+    const url =
+      'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1' +
+      `&lat=${lat}&lon=${lon}`
+
+    try {
+      const resposta = await fetch(url, {
+        headers: { 'User-Agent': 'vaga-acessivel/0.2 (projeto comunitario de vagas PCD)' },
+        signal: AbortSignal.timeout(12000)
+      })
+      const dados = await resposta.json()
+      const a = dados.address || {}
+      const rua = a.road || a.pedestrian || a.footway || a.path || ''
+      const numero = a.house_number ? `, ${a.house_number}` : ''
+      const bairro = a.suburb || a.neighbourhood || a.city_district || ''
+      const cidade = a.city || a.town || a.village || ''
+      // Em cidade pequena o "bairro" volta com o nome do municipio: nao repetir.
+      const bairroUtil = bairro && bairro.toLowerCase() !== cidade.toLowerCase() ? bairro : ''
+      const endereco = [
+        `${rua}${numero}`.trim(),
+        [bairroUtil, cidade].filter(Boolean).join(', ')
+      ]
+        .filter(Boolean)
+        .join(' - ')
+
+      const texto = (() => {
+        if (endereco) return endereco
+        // Ponto sem rua no OSM (area rural ou entre bairros): usa o comeco do
+        // display_name, que ainda orienta quem vai conferir no local.
+        const curto = String(dados.display_name || '')
+          .split(',')
+          .slice(0, 3)
+          .join(', ')
+          .trim()
+        return curto
+      })()
+      if (!texto) {
+        reply.code(404)
+        return { erro: 'Sem endereco conhecido para este ponto.' }
+      }
+
+      cacheBusca.set(chave, { quando: Date.now(), dados: texto })
+      return { endereco: texto }
+    } catch (erro) {
+      request.log.error({ err: erro.message }, 'falha no endereco reverso')
+      reply.code(502)
+      return { erro: 'Nao foi possivel descobrir o endereco deste ponto.' }
+    }
+  })
+
   app.get('/api/admin/vagas', { preHandler: exigirLogin }, async () => {
     const { rows } = await pool.query(
       `select id, tipo, quantidade, endereco, referencia, lat, lon, fonte, status, verificado_em

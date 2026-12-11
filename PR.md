@@ -225,8 +225,14 @@ Documento completo em `docs/REVISAO-SEGURANCA.md`. Seis achados corrigidos, entr
 - **Filtro por cidade sem campo no banco: usar proximidade do centro.** Com duas cidades vizinhas, o ponto mais proximo com limite de ~4,5 km separa bem e nao exige migracao. Se o projeto crescer para mais municipios, o certo passa a ser coluna `cidade` no banco.
 - **Duas vagas legitmas no mesmo ponto nao sao duplicata.** PCD e idoso lado a lado compartilham coordenada; a separacao e visual (`separarSobrepostas`). Ja duas vagas a 15 m com o mesmo endereco sao candidatas a duplicata e merecem conferencia manual.
 
+- **`style.load` dispara antes de `isStyleLoaded()` virar verdadeiro.** Checar `isStyleLoaded()` dentro do handler do proprio evento aborta a criacao da camada, e o mapa fica sem nada. No evento, montar direto; usar a checagem so fora dele.
+- **Handler registrado com id de layer acumula a cada `setStyle`.** Recolocar a camada reativa os handlers antigos e um clique abre varios baloes. Um handler por mapa, filtrando com `queryRenderedFeatures`, resolve.
+- **Endereco reverso em cidade pequena repete o municipio no campo bairro.** O Nominatim devolve `suburb` igual a `city`; comparar antes de montar o texto evita "Sapiranga, Sapiranga".
+- **Ponto sem rua no OSM nao tem endereco, mas tem referencia util.** Usar os tres primeiros campos do `display_name` da ao conferente algo melhor que vazio.
+
 ## Histórico
 
+- **11/12/2026**: Bug do satelite corrigido (setStyle assincrono montava as camadas no estilo antigo; agora espera `style.load` e os handlers sao unicos por mapa). Painel ganhou as vagas ja cadastradas desenhadas no mapa com enquadramento inicial, `maxZoom` 19 e preenchimento automatico de endereco por geocodificacao reversa ao clicar ou arrastar o pino (`GET /api/admin/reverso`).
 - **11/12/2026**: Corrigido bug de F5 que abria a pagina sem nenhuma vaga (faltava sinal de mapa pronto para o efeito das camadas). Mapa ganhou **filtro por cidade** (Todas, Sapiranga, Campo Bom) que filtra a lista e posiciona o mapa; cidade inferida pela proximidade do centro, com testes. Estado do banco: 12 vagas, sendo 4 cadastradas pelo painel (Rua Tiradentes).
 - **11/12/2026**: Repositorio publicado como **publico** (https://github.com/dougllassillva27/vaga-acessivel), com descricao, homepage, topicos, licenca MIT e secret scanning com push protection ativos. Antes de publicar: varredura de segredos no working tree e no historico (`git log -S` por valor de cada chave do `.env` e da senha do painel), remocao do IP publico da VPS, troca de caminhos absolutos por caminhos derivados do proprio script, `.env.example`, e verificacao por clone anonimo.
 - **11/12/2026**: Mapa publico ganhou alternancia **Mapa / Satelite**. Satelite (Esri, detalhe real ate z18) resolve o limite do vetorial, que acaba em z16. Testado no navegador: satelite em z18 com 8 vagas desenhadas, volta para mapa preservando zoom e layers. Script `scripts/verificar-vistas.py`.

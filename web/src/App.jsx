@@ -37,6 +37,7 @@ export default function App() {
   const [mapaPronto, setMapaPronto] = useState(false)
   const [cidade, setCidade] = useState('todas')
   const estiloVetorial = useRef(null)
+  const aguardandoEstilo = useRef(false)
   const acoesRef = useRef({})
 
   // A lista mostrada no mapa, no contador e na lista textual.
@@ -138,6 +139,7 @@ export default function App() {
   const alternarVista = (qual) => {
     const m = mapa.current
     if (!m || qual === vista) return
+    aguardandoEstilo.current = true
     setVista(qual)
     if (qual === 'satelite') {
       // Satelite da Esri tem detalhe real ate z18.
@@ -178,6 +180,46 @@ export default function App() {
         'top-right'
       )
       mapa.current = m
+
+      // Handlers uma unica vez por mapa. Filtrar pela layer dentro do handler
+      // evita acumular um listener novo a cada troca de estilo (o que abriria
+      // varios baloes no mesmo clique).
+      m.on('click', (evento) => {
+        if (!m.getLayer('vagas-ponto')) return
+        const achadas = m.queryRenderedFeatures(evento.point, { layers: ['vagas-ponto'] })
+        if (!achadas.length) return
+
+        const alvo = achadas[0]
+        const p = alvo.properties
+        if (m.getLayer('vagas-selecionada')) {
+          m.setFilter('vagas-selecionada', ['==', ['get', 'id'], p.id])
+        }
+
+        const popup = new maplibregl.Popup({
+          offset: 16,
+          closeButton: true,
+          maxWidth: '300px',
+          focusAfterOpen: false,
+          className: 'popup-vaga-container'
+        })
+          .setLngLat(alvo.geometry.coordinates)
+          .setHTML(acoesRef.current.htmlPopup(p, ''))
+          .addTo(m)
+
+        popup.on('close', () => {
+          if (m.getLayer('vagas-selecionada')) {
+            m.setFilter('vagas-selecionada', ['==', ['get', 'id'], -1])
+          }
+        })
+
+        acoesRef.current.ligarBotoes(popup, p)
+      })
+
+      m.on('mousemove', (evento) => {
+        if (!m.getLayer('vagas-ponto')) return
+        const achadas = m.queryRenderedFeatures(evento.point, { layers: ['vagas-ponto'] })
+        m.getCanvas().style.cursor = achadas.length ? 'pointer' : ''
+      })
       // O mapa nasce depois do fetch do estilo. Sem este sinal, o efeito que
       // monta as camadas roda antes do mapa existir, sai cedo e nunca volta:
       // era o bug de carregar a pagina e nao ver nenhuma vaga ate trocar de vista.
@@ -233,83 +275,57 @@ export default function App() {
 
     if (m.getSource(fonte)) {
       m.getSource(fonte).setData(dados)
-    } else {
-      m.addSource(fonte, { type: 'geojson', data: dados })
-      m.addLayer({
-        id: 'vagas-ponto',
-        type: 'circle',
-        source: fonte,
-        paint: {
-          'circle-color': [
-            'case',
-            ['==', ['get', 'status'], 'em_verificacao'],
-            '#7a7a7a',
-            ['match', ['get', 'tipo'], 'pcd', '#1a73e8', '#b26a00']
-          ],
-          'circle-radius': 11,
-          'circle-stroke-width': 3,
-          'circle-stroke-color': '#ffffff'
-        }
-      })
-      m.addLayer({
-        id: 'vagas-selecionada',
-        type: 'circle',
-        source: fonte,
-        filter: ['==', ['get', 'id'], -1],
-        paint: {
-          'circle-radius': 19,
-          'circle-color': 'rgba(111, 179, 255, 0.16)',
-          'circle-stroke-width': 3,
-          'circle-stroke-color': '#6fb3ff'
-        }
-      })
-
-      m.on('click', 'vagas-ponto', (evento) => {
-        const p = evento.features[0].properties
-        m.setFilter('vagas-selecionada', ['==', ['get', 'id'], p.id])
-
-        const popup = new maplibregl.Popup({
-          offset: 16,
-          closeButton: true,
-          maxWidth: '300px',
-          focusAfterOpen: false,
-          className: 'popup-vaga-container'
-        })
-          .setLngLat(evento.features[0].geometry.coordinates)
-          .setHTML(acoesRef.current.htmlPopup(p, ''))
-          .addTo(m)
-
-        popup.on('close', () => {
-          if (mapa.current?.getLayer('vagas-selecionada')) {
-            mapa.current.setFilter('vagas-selecionada', ['==', ['get', 'id'], -1])
-          }
-        })
-
-        acoesRef.current.ligarBotoes(popup, p)
-      })
-      m.on('mouseenter', 'vagas-ponto', () => {
-        m.getCanvas().style.cursor = 'pointer'
-      })
-      m.on('mouseleave', 'vagas-ponto', () => {
-        m.getCanvas().style.cursor = ''
-      })
+      return
     }
+
+    m.addSource(fonte, { type: 'geojson', data: dados })
+    m.addLayer({
+      id: 'vagas-ponto',
+      type: 'circle',
+      source: fonte,
+      paint: {
+        'circle-color': [
+          'case',
+          ['==', ['get', 'status'], 'em_verificacao'],
+          '#7a7a7a',
+          ['match', ['get', 'tipo'], 'pcd', '#1a73e8', '#b26a00']
+        ],
+        'circle-radius': 11,
+        'circle-stroke-width': 3,
+        'circle-stroke-color': '#ffffff'
+      }
+    })
+    m.addLayer({
+      id: 'vagas-selecionada',
+      type: 'circle',
+      source: fonte,
+      filter: ['==', ['get', 'id'], -1],
+      paint: {
+        'circle-radius': 19,
+        'circle-color': 'rgba(111, 179, 255, 0.16)',
+        'circle-stroke-width': 3,
+        'circle-stroke-color': '#6fb3ff'
+      }
+    })
   }
 
   useEffect(() => {
     const m = mapa.current
-    if (!m || estado !== 'pronto') return
+    if (!m || estado !== 'pronto' || !mapaPronto) return
 
-    // Trocar de camada recarrega o estilo e leva junto as layers de vaga.
-    if (m.isStyleLoaded()) {
+    const montar = () => {
+      aguardandoEstilo.current = false
       montarCamadas(m, vagasVisiveis)
-      return
     }
 
-    const aoCarregar = () => montarCamadas(m, vagasVisiveis)
-    m.once('style.load', aoCarregar)
-    return () => m.off('style.load', aoCarregar)
-  }, [vagasVisiveis, estado, vista, mapaPronto])
+    // setStyle e assincrono. Se montar enquanto o estilo antigo ainda esta no ar,
+    // a camada e criada nele e apagada quando o novo termina de carregar: era o
+    // "mudo para satelite e somem todos os pontos".
+    m.on('style.load', montar)
+    if (!aguardandoEstilo.current && m.isStyleLoaded()) montar()
+
+    return () => m.off('style.load', montar)
+  }, [vagasVisiveis, estado, mapaPronto, vista])
 
   // Enquadrar so quando as vagas mudam: trocar de camada nao pode resetar o zoom.
   useEffect(() => {
