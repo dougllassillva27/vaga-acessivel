@@ -59,6 +59,14 @@ body {
   overflow-x: auto;
 }
 
+.divisor {
+  flex: none;
+  width: 1px;
+  align-self: stretch;
+  margin: 6px 4px;
+  background: var(--borda);
+}
+
 .filtro {
   min-height: var(--toque);
   padding: 0 18px;

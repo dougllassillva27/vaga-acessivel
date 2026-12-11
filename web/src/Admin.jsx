@@ -1,21 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
-
-const SATELITE = {
-  version: 8,
-  sources: {
-    esri: {
-      type: 'raster',
-      tiles: [
-        'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-      ],
-      tileSize: 256,
-      maxzoom: 18,
-      attribution: 'Imagens: Esri, Maxar, Earthstar Geographics'
-    }
-  },
-  layers: [{ id: 'satelite', type: 'raster', source: 'esri' }]
-}
+import { SATELITE } from './estilos.js'
 
 const ITENS_VAZIOS = { tipo: 'pcd', quantidade: 1, endereco: '', referencia: '' }
 

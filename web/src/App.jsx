@@ -3,8 +3,9 @@ import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { escaparHtml } from './escape.js'
 import { separarSobrepostas } from './sobrepostas.js'
+import { ESTILO_VETORIAL, SATELITE, semCorteDeZoom } from './estilos.js'
 
-const ESTILO = 'https://tiles.openfreemap.org/styles/liberty'
+const ESTILO = ESTILO_VETORIAL
 const CENTRO = [-51.006475, -29.638144]
 const FILTROS = [
   { id: 'todos', rotulo: 'Todas as vagas' },
@@ -31,6 +32,8 @@ export default function App() {
   const [vagas, setVagas] = useState([])
   const [estado, setEstado] = useState('carregando')
   const [listaAberta, setListaAberta] = useState(false)
+  const [vista, setVista] = useState('mapa')
+  const estiloVetorial = useRef(null)
   const acoesRef = useRef({})
 
   const htmlPopup = (p, mensagem) => {
@@ -126,6 +129,20 @@ export default function App() {
     if (sumario) sumario.focus()
   }
 
+  const alternarVista = (qual) => {
+    const m = mapa.current
+    if (!m || qual === vista) return
+    setVista(qual)
+    if (qual === 'satelite') {
+      // Satelite da Esri tem detalhe real ate z18.
+      m.setMaxZoom(18)
+      m.setStyle(SATELITE)
+    } else {
+      m.setMaxZoom(16)
+      m.setStyle(estiloVetorial.current || ESTILO)
+    }
+  }
+
   useEffect(() => {
     const url = new URL(window.location.href)
     if (filtro === 'todos') url.searchParams.delete('tipo')
@@ -169,12 +186,9 @@ export default function App() {
     fetch(ESTILO)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('estilo'))))
       .then((estilo) => {
-        for (const camada of estilo.layers || []) {
-          if (typeof camada.maxzoom === 'number' && camada.maxzoom <= 14) {
-            delete camada.maxzoom
-          }
-        }
-        criar(estilo)
+        const limpo = semCorteDeZoom(estilo)
+        estiloVetorial.current = limpo
+        criar(limpo)
       })
       .catch(() => criar(ESTILO))
 
@@ -203,12 +217,9 @@ export default function App() {
     }
   }, [filtro])
 
-  useEffect(() => {
-    const m = mapa.current
-    if (!m || estado !== 'pronto') return
-
+  const montarCamadas = (m, lista) => {
     const fonte = 'vagas'
-    const dados = { type: 'FeatureCollection', features: separarSobrepostas(vagas) }
+    const dados = { type: 'FeatureCollection', features: separarSobrepostas(lista) }
 
     if (m.getSource(fonte)) {
       m.getSource(fonte).setData(dados)
@@ -273,12 +284,30 @@ export default function App() {
         m.getCanvas().style.cursor = ''
       })
     }
+  }
 
-    if (vagas.length > 0) {
-      const limites = new maplibregl.LngLatBounds()
-      for (const f of vagas) limites.extend(f.geometry.coordinates)
-      m.fitBounds(limites, { padding: 60, maxZoom: 15, duration: 0 })
+  useEffect(() => {
+    const m = mapa.current
+    if (!m || estado !== 'pronto') return
+
+    // Trocar de camada recarrega o estilo e leva junto as layers de vaga.
+    if (m.isStyleLoaded()) {
+      montarCamadas(m, vagas)
+      return
     }
+
+    const aoCarregar = () => montarCamadas(m, vagas)
+    m.once('style.load', aoCarregar)
+    return () => m.off('style.load', aoCarregar)
+  }, [vagas, estado, vista])
+
+  // Enquadrar so quando as vagas mudam: trocar de camada nao pode resetar o zoom.
+  useEffect(() => {
+    const m = mapa.current
+    if (!m || estado !== 'pronto' || vagas.length === 0) return
+    const limites = new maplibregl.LngLatBounds()
+    for (const f of vagas) limites.extend(f.geometry.coordinates)
+    m.fitBounds(limites, { padding: 60, maxZoom: 15, duration: 0 })
   }, [vagas, estado])
 
   return (
@@ -300,6 +329,25 @@ export default function App() {
             {f.rotulo}
           </button>
         ))}
+
+        <span className="divisor" aria-hidden="true" />
+
+        <button
+          type="button"
+          className={vista === 'mapa' ? 'filtro ativo' : 'filtro'}
+          aria-pressed={vista === 'mapa'}
+          onClick={() => alternarVista('mapa')}
+        >
+          Mapa
+        </button>
+        <button
+          type="button"
+          className={vista === 'satelite' ? 'filtro ativo' : 'filtro'}
+          aria-pressed={vista === 'satelite'}
+          onClick={() => alternarVista('satelite')}
+        >
+          Satélite
+        </button>
       </div>
 
       <main className="area-mapa">

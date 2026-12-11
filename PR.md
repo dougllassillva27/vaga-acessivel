@@ -217,8 +217,13 @@ Documento completo em `docs/REVISAO-SEGURANCA.md`. Seis achados corrigidos, entr
 - **React controlled input nao aceita `input.value = x` por JavaScript.** O estado nao atualiza e o submit sai vazio. Pelo DevTools Protocol, usar `Input.insertText` depois do `focus()`.
 - **Expor o mapa com `window.__mapa` so quando a URL tem `?debug`** permite diagnosticar zoom, camadas e feicoes renderizadas sem deixar atalho aberto em producao.
 
+- **`setStyle` apaga as layers e sources que voce adicionou.** Ao trocar entre mapa e satelite, o MapLibre recarrega tudo e as layers de vaga somem. A reposicao precisa acontecer no `style.load`, e `isStyleLoaded()` evita tentar `addSource` com estilo no meio do carregamento.
+- **Trocar de camada nao pode reenquadrar o mapa.** `fitBounds` preso ao estado das vagas resetava o zoom a cada troca de vista. Separar em efeito proprio (dependencia so nas vagas) manteve o zoom do usuario.
+- **`maxZoom` e por vista, nao global.** Vetorial para em 16 porque o dado acaba ali; satelite da Esri tem detalhe real em 18. Um teto unico obrigava a escolher entre um mapa pobre e um mapa vazio.
+
 ## Histórico
 
+- **11/12/2026**: Mapa publico ganhou alternancia **Mapa / Satelite**. Satelite (Esri, detalhe real ate z18) resolve o limite do vetorial, que acaba em z16. Testado no navegador: satelite em z18 com 8 vagas desenhadas, volta para mapa preservando zoom e layers. Script `scripts/verificar-vistas.py`.
 - **11/12/2026**: Zoom corrigido de verdade: o estilo era o culpado (camadas cortadas em z14), nao o mapa. Overzoom habilitado e teto util medido em z16. Painel ganhou **editar vaga** (`PATCH /api/admin/vagas/:id`) com pino arrastavel, botao que muda para "Salvar alteracoes" e cancelar; validado no navegador com 8 vagas. Diagnostico por `?debug` e scripts `verificar-edicao-api.py` e `verificar-admin-ui.py`.
 - **11/12/2026**: Lista de vagas passou a se anunciar como fechavel (titulo muda para "Fechar a lista de vagas", seta que gira e botao "Fechar a lista" no fim, devolvendo o foco ao titulo). Pinos de vagas na mesma coordenada sao separados na renderizacao (`web/src/sobrepostas.js`), sem alterar o dado. Quatro vagas novas em Campo Bom (Av. Brasil 3035 e Av. Adriano Dias), total de 8. Comportamento provado no navegador via `scripts/verificar-lista-ui.mjs`.
 - **11/12/2026**: Revisão de segurança concluída. Corrigidos XSS armazenado no balão, `@fastify/static` vulnerável (agora zero no `npm audit`), upload sem validação de assinatura, arquivo inexistente devolvendo HTML e falta de CSP/HSTS/Permissions-Policy; `.env` e backups fechados em 600. Adicionados `robots.txt`, `sitemap.xml`, `package-lock.json` e CI de testes.
