@@ -5,3 +5,5 @@ node_modules/
 cache/
 scratch/
 data/streetview/
+__pycache__/
+*.pyc
