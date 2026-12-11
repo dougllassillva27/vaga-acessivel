@@ -230,6 +230,11 @@ Documento completo em `docs/REVISAO-SEGURANCA.md`. Seis achados corrigidos, entr
 - **Endereco reverso em cidade pequena repete o municipio no campo bairro.** O Nominatim devolve `suburb` igual a `city`; comparar antes de montar o texto evita "Sapiranga, Sapiranga".
 - **Ponto sem rua no OSM nao tem endereco, mas tem referencia util.** Usar os tres primeiros campos do `display_name` da ao conferente algo melhor que vazio.
 
+- **`style.load` dispara antes de `isStyleLoaded()` virar verdadeiro.** Checar `isStyleLoaded()` dentro do handler do proprio evento aborta a criacao da camada, e o mapa fica sem nada. No evento, montar direto; usar a checagem so fora dele.
+- **Handler registrado com id de layer acumula a cada `setStyle`.** Recolocar a camada reativa os handlers antigos e um clique abre varios baloes. Um handler por mapa, filtrando com `queryRenderedFeatures`, resolve.
+- **Endereco reverso em cidade pequena repete o municipio no campo bairro.** O Nominatim devolve `suburb` igual a `city`; comparar antes de montar o texto evita "Sapiranga, Sapiranga".
+- **Ponto sem rua no OSM nao tem endereco, mas tem referencia util.** Usar os tres primeiros campos do `display_name` da ao conferente algo melhor que vazio.
+
 ## Histórico
 
 - **11/12/2026**: Bug do satelite corrigido (setStyle assincrono montava as camadas no estilo antigo; agora espera `style.load` e os handlers sao unicos por mapa). Painel ganhou as vagas ja cadastradas desenhadas no mapa com enquadramento inicial, `maxZoom` 19 e preenchimento automatico de endereco por geocodificacao reversa ao clicar ou arrastar o pino (`GET /api/admin/reverso`).
