@@ -2,7 +2,7 @@
 set -euo pipefail
 
 BASE="http://127.0.0.1:8400"
-PROJETO="/home/ubuntu/dodo/aplicacoes/estacionamentos"
+PROJETO="$(cd "$(dirname "$0")/.." && pwd)"
 JAR=$(mktemp)
 
 SENHA=$(tr -d '\n' < "$PROJETO/.senha-admin")

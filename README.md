@@ -31,11 +31,17 @@ Docker com Compose, nginx no host e um domínio apontando para a máquina.
 ### 2. Clonar e configurar
 
 ```
-git clone git@github.com:dougllassillva27/vaga-acessivel.git
+git clone https://github.com/dougllassillva27/vaga-acessivel.git
 cd vaga-acessivel
 ```
 
-Crie o `.env` (nunca versionado):
+Crie o `.env` a partir do modelo (nunca versionado):
+
+```
+cp .env.example .env
+```
+
+E preencha:
 
 ```
 POSTGRES_PASSWORD=<senha do banco>
@@ -168,3 +174,13 @@ tests/             testes unitários
 ## Dados pessoais
 
 Nenhuma conta de usuário é criada. O IP de quem indica ou relata é guardado apenas como HMAC com o `SESSION_SECRET`, usado para limite de envio. Não há foto de placa nem identificação de pessoas nos relatos.
+
+## Como contribuir
+
+O dado é o projeto. Se você conhece uma vaga que não está no mapa, use **Indique aqui** no site ou abra uma issue informando endereço, tipo (PCD, idoso ou ambas) e a referência visual do local. Correção de posição, foto nova e relato de vaga que sumiu também são bem-vindos.
+
+Código: issues e pull requests são aceitos. Antes de abrir PR, rode `npm test` e `npm run build`.
+
+## Licença
+
+MIT, veja `LICENSE`. O mapa de fundo é do OpenFreeMap e a imagem de satélite é da Esri, cada um com a sua própria atribuição, exibida no canto do mapa.

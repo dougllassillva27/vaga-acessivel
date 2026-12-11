@@ -24,7 +24,7 @@ Só precisa ser feito uma vez. Leva cerca de 10 minutos.
 1. **APIs e serviços**, **Credenciais**, **Criar credenciais**, **Chave de API**.
 2. Clique em **Editar chave de API** e preencha:
    - **Restrições de API**: marcar apenas `Street View Static API`.
-   - **Restrições de aplicativo**: Endereços IP, e colar `144.22.149.54`.
+   - **Restrições de aplicativo**: Endereços IP, e colar o IP público do seu servidor (aquele que aparece no `curl ifconfig.me`).
 3. Salvar. Sem esses dois campos, a chave funciona em qualquer lugar e qualquer pessoa que a veja gasta a sua cota.
 
 ## 5. Travar a cota diária em 250

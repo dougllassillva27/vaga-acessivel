@@ -2,7 +2,7 @@
 # Exporta o inventario do banco para vagas.geojson e versiona no Git se mudou.
 set -euo pipefail
 
-PROJETO="/home/ubuntu/dodo/aplicacoes/estacionamentos"
+PROJETO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJETO"
 
 docker compose exec -T app node src/export.js

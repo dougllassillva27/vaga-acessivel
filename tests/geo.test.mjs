@@ -41,10 +41,10 @@ test('tipo diferente no mesmo ponto continua sendo duplicata de local', () => {
 })
 
 test('hash de IP e estavel, nao reversivel e depende do segredo', () => {
-  const a = hashIp('189.1.2.3', 'segredo-1')
-  const b = hashIp('189.1.2.3', 'segredo-1')
-  const c = hashIp('189.1.2.3', 'segredo-2')
-  const d = hashIp('189.1.2.4', 'segredo-1')
+  const a = hashIp('203.0.113.10', 'segredo-1')
+  const b = hashIp('203.0.113.10', 'segredo-1')
+  const c = hashIp('203.0.113.10', 'segredo-2')
+  const d = hashIp('203.0.113.11', 'segredo-1')
 
   assert.equal(a, b, 'mesmo IP e mesmo segredo devem gerar o mesmo hash')
   assert.notEqual(a, c, 'segredo diferente muda o hash')

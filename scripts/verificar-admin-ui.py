@@ -1,17 +1,19 @@
 import subprocess
 import json
 import pathlib
+import tempfile
 import os
 
 ALVO = 'http://127.0.0.1:9222'
-URL_ADMIN = 'http://127.0.0.1:8400/admin'
-senha = pathlib.Path('/home/ubuntu/dodo/aplicacoes/estacionamentos/.senha-admin').read_text().strip()
+URL_ADMIN = os.environ.get('VAGA_URL', 'http://127.0.0.1:8400').rstrip('/') + '/admin'
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+senha = (RAIZ / '.senha-admin').read_text().strip()
 
 aba = json.loads(subprocess.run(
     ['curl', '-s', '-X', 'PUT', f'{ALVO}/json/new?{URL_ADMIN}'],
     capture_output=True, text=True, timeout=20).stdout)
 
-script = pathlib.Path('/home/ubuntu/dodo/_admin-ui.mjs')
+script = pathlib.Path(tempfile.gettempdir()) / 'vaga-admin-ui.mjs'
 script.write_text("""
 const SENHA = process.env.SENHA_ADMIN
 const ws = new WebSocket(%s)

@@ -1,6 +1,7 @@
 import subprocess
 import json
 import pathlib
+import tempfile
 
 ALVO = 'http://127.0.0.1:9222'
 URL_APP = 'http://127.0.0.1:8400/?debug'
@@ -9,7 +10,7 @@ aba = json.loads(subprocess.run(
     ['curl', '-s', '-X', 'PUT', f'{ALVO}/json/new?{URL_APP}'],
     capture_output=True, text=True, timeout=20).stdout)
 
-script = pathlib.Path('/home/ubuntu/dodo/_vista.mjs')
+script = pathlib.Path(tempfile.gettempdir()) / 'vaga-vistas.mjs'
 script.write_text("""
 import { writeFileSync } from 'node:fs'
 const ws = new WebSocket(%s)
@@ -58,7 +59,7 @@ console.log('satelite              :', JSON.stringify(sat))
 await avaliar("window.__mapa.jumpTo({ zoom: 18, center: [-51.0581, -29.6789] })")
 await new Promise((r) => setTimeout(r, 6000))
 const cap = await enviar('Page.captureScreenshot', { format: 'png' })
-writeFileSync('/home/ubuntu/dodo/_capturas/satelite-z18.png', Buffer.from(cap.result.data, 'base64'))
+writeFileSync(process.env.SAIDA_CAPTURA || '/tmp/satelite-z18.png', Buffer.from(cap.result.data, 'base64'))
 console.log('zoom no satelite      :', await avaliar("window.__mapa.getZoom().toFixed(2)"))
 
 await clicar('Mapa')

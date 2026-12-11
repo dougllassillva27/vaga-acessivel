@@ -3,12 +3,13 @@ import subprocess
 import pathlib
 import tempfile
 
-HOST = 'vagaacessivel.dougllassillva.com.br'
+HOST = os.environ.get('VAGA_HOST', 'vagaacessivel.dougllassillva.com.br')
 BASE = f'https://{HOST}'
 RESOLVE = f'{HOST}:443:127.0.0.1'
 JAR = tempfile.NamedTemporaryFile(delete=False).name
 
-senha = pathlib.Path('/home/ubuntu/dodo/aplicacoes/estacionamentos/.senha-admin').read_text().strip()
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+senha = (RAIZ / '.senha-admin').read_text().strip()
 
 
 def chamar(metodo, caminho, corpo=None, usar_jar=True):

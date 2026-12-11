@@ -2,9 +2,9 @@
 # Backup diario do banco do Vaga Acessivel, com validacao e retencao.
 set -euo pipefail
 
-PROJETO="/home/ubuntu/dodo/aplicacoes/estacionamentos"
-# Fora da home de proposito: a raiz de /home/ubuntu e varrida pelo guard
-# raiz-limpa do Hermes, que move tudo para a lixeira.
+PROJETO="$(cd "$(dirname "$0")/.." && pwd)"
+# Fora da home de proposito: em muitos ambientes a raiz da home e limpa
+# automaticamente, e o backup iria junto.
 DESTINO="/var/backups/vaga-acessivel"
 RETENCAO_DIAS=14
 TABELAS_ESPERADAS=3

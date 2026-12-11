@@ -2,7 +2,7 @@
 # Troca a senha do painel /admin: grava, gera o hash, recria o container e valida o login.
 set -euo pipefail
 
-PROJETO="/home/ubuntu/dodo/aplicacoes/estacionamentos"
+PROJETO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJETO"
 
 if [ -n "${1:-}" ]; then
