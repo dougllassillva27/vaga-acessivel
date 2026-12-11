@@ -375,7 +375,7 @@ export default function App() {
           >
             {CIDADES.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.id === 'todas' ? 'Todas' : c.rotulo}
+                {c.id === 'todas' ? 'Cidades' : c.rotulo}
               </option>
             ))}
           </select>
