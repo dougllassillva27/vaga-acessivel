@@ -171,7 +171,7 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **Validar acessibilidade no aparelho**: instalação na tela inicial e navegação com TalkBack, que não podem ser automatizadas daqui.
 - **Ampliar o inventário**: 4 vagas reais cadastradas, meta da Sprint 2 era 20. A Sprint 3 existe justamente para a comunidade preencher o resto.
 - **Street View API** segue adiada até o projeto justificar o pré-pagamento de R$ 170. Os scripts de coleta estão prontos em `scripts/`.
-- **Decidir sobre o relato de ocupação registrado na vaga 7** (Av. Brasil) em 11/12/2026, provavelmente do teste no celular: manter como dado real ou limpar.
+- **Divulgar**: o app só ganha valor com uso. Caminhos naturais são grupos de PCD e idosos da região, associações locais e a Rizzo Parking, que opera a Área Azul de Sapiranga e tem o georreferenciamento das vagas.
 
 ## Lições operacionais
 
