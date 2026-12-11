@@ -144,6 +144,7 @@ export default function App() {
             {vagas.length} vaga(s) encontrada(s). Dado do projeto, sujeito a conferência no local.
           </span>
         )}
+        <a className="link-indicar" href="/indicar">Viu uma vaga que falta? Indique aqui</a>
       </footer>
     </div>
   )

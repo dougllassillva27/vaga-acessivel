@@ -50,3 +50,10 @@ const NOME_COOKIE = 'va_sessao'
 
 export const cookieDaRequisicao = (request) => request.cookies?.[NOME_COOKIE]
 export const nomeDoCookie = NOME_COOKIE
+
+export async function exigirLogin(request, reply) {
+  if (!tokenValido(cookieDaRequisicao(request))) {
+    reply.code(401)
+    return reply.send({ erro: 'Sessao expirada. Entre novamente.' })
+  }
+}

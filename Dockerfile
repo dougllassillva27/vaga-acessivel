@@ -19,6 +19,8 @@ COPY src ./src
 COPY vagas.geojson ./
 COPY --from=build /app/dist ./public
 
+RUN mkdir -p /app/data/fotos && chown -R node:node /app/data
+
 USER node
 EXPOSE 8400
 CMD ["node", "src/server.js"]

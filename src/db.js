@@ -29,6 +29,27 @@ export async function migrate() {
     )
   `)
   await pool.query('create index if not exists vagas_lat_lon_idx on vagas (lat, lon)')
+  await pool.query(`
+    create table if not exists reportes (
+      id              serial primary key,
+      tipo            text not null check (tipo in ('pcd', 'idoso')),
+      quantidade      integer not null default 1,
+      endereco        text,
+      referencia      text,
+      comentario      text,
+      lat             double precision not null,
+      lon             double precision not null,
+      foto_caminho    text,
+      status          text not null default 'pendente' check (status in ('pendente', 'aprovado', 'rejeitado')),
+      motivo          text,
+      ip_hash         text not null,
+      vaga_id         integer references vagas(id) on delete set null,
+      criado_em       timestamptz not null default now(),
+      decidido_em     timestamptz
+    )
+  `)
+  await pool.query('create index if not exists reportes_status_idx on reportes (status)')
+  await pool.query('create index if not exists reportes_ip_idx on reportes (ip_hash, criado_em)')
 }
 
 export async function seedIfEmpty() {

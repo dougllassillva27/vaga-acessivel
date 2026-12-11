@@ -27,6 +27,9 @@ services:
       SESSION_SECRET: ${SESSION_SECRET}
     ports:
       - "127.0.0.1:8400:8400"
+    volumes:
+      - fotos:/app/data/fotos
 
 volumes:
   pgdata:
+  fotos:

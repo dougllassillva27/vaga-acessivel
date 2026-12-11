@@ -31,6 +31,7 @@ export default function Admin() {
   const [senha, setSenha] = useState('')
   const [aviso, setAviso] = useState('')
   const [vagas, setVagas] = useState([])
+  const [reportes, setReportes] = useState([])
   const [ponto, setPonto] = useState(null)
   const [form, setForm] = useState(ITENS_VAZIOS)
   const [coletando, setColetando] = useState(false)
@@ -57,6 +58,33 @@ export default function Admin() {
     }
   }
 
+  const carregarReportes = async () => {
+    try {
+      const r = await pedir('/api/admin/reportes?status=pendente')
+      const dados = await r.json()
+      setReportes(dados.reportes || [])
+    } catch (e) {
+      setAviso(e.message)
+    }
+  }
+
+  const decidirReporte = async (id, acao) => {
+    const motivo = acao === 'rejeitar' ? window.prompt('Motivo da rejeição (opcional):') || '' : ''
+    const r = await pedir(`/api/admin/reportes/${id}/${acao}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ motivo })
+    })
+    if (!r.ok) {
+      const dados = await r.json()
+      setAviso(dados.erro || 'Não foi possível decidir.')
+      return
+    }
+    setAviso(acao === 'aprovar' ? 'Indicação aprovada e vaga publicada.' : 'Indicação rejeitada.')
+    carregarReportes()
+    carregarVagas()
+  }
+
   useEffect(() => {
     fetch('/api/admin/sessao', { credentials: 'same-origin' })
       .then((r) => r.json())
@@ -65,7 +93,10 @@ export default function Admin() {
   }, [])
 
   useEffect(() => {
-    if (logado) carregarVagas()
+    if (logado) {
+      carregarVagas()
+      carregarReportes()
+    }
   }, [logado])
 
   useEffect(() => {
@@ -303,6 +334,42 @@ export default function Admin() {
           {aviso && <p role="alert" className="aviso">{aviso}</p>}
         </form>
       </div>
+
+      {reportes.length > 0 && (
+        <section className="admin-lista">
+          <h2>{reportes.length} indicação(ões) aguardando conferência</h2>
+          <ul>
+            {reportes.map((r) => (
+              <li key={`reporte-${r.id}`}>
+                {r.tem_foto && (
+                  <img
+                    className="foto-reporte"
+                    src={`/api/admin/reportes/${r.id}/foto`}
+                    alt="Foto enviada na indicação"
+                  />
+                )}
+                <span className={r.tipo === 'pcd' ? 'etiqueta pcd' : 'etiqueta idoso'}>
+                  {r.tipo === 'pcd' ? 'PCD' : 'Idoso'}
+                </span>
+                <span className="lista-endereco">
+                  {r.quantidade}x · {r.endereco || 'sem endereço'}
+                  {r.referencia ? ` · ${r.referencia}` : ''}
+                  {r.comentario ? ` · "${r.comentario}"` : ''}
+                </span>
+                <span className="lista-meta">
+                  {Number(r.lat).toFixed(5)}, {Number(r.lon).toFixed(5)}
+                </span>
+                <button type="button" className="botao-primario" onClick={() => decidirReporte(r.id, 'aprovar')}>
+                  Aprovar
+                </button>
+                <button type="button" className="botao-perigo" onClick={() => decidirReporte(r.id, 'rejeitar')}>
+                  Rejeitar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="admin-lista">
         <h2>{vagas.length} vaga(s) cadastrada(s)</h2>

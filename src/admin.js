@@ -1,5 +1,6 @@
-import { verificarSenha, criarToken, tokenValido, cookieDaRequisicao, nomeDoCookie } from './auth.js'
+import { verificarSenha, criarToken, tokenValido, cookieDaRequisicao, nomeDoCookie, exigirLogin } from './auth.js'
 import { pool } from './db.js'
+import { dentroDaArea } from './geo.js'
 
 const MAX_TENTATIVAS = 5
 const JANELA_MS = 15 * 60 * 1000
@@ -66,13 +67,6 @@ export async function registerAdmin(app) {
   app.get('/api/admin/sessao', async (request) => {
     return { logado: tokenValido(cookieDaRequisicao(request)) }
   })
-
-  const exigirLogin = async (request, reply) => {
-    if (!tokenValido(cookieDaRequisicao(request))) {
-      reply.code(401)
-      return reply.send({ erro: 'Sessao expirada. Entre novamente.' })
-    }
-  }
 
   app.get('/api/admin/buscar', { preHandler: exigirLogin }, async (request, reply) => {
     const termo = String(request.query.q || '').trim()
@@ -188,10 +182,4 @@ export async function registerAdmin(app) {
     reply.type('application/geo+json')
     return geojson
   })
-}
-
-const AREA = { latMin: -29.75, latMax: -29.58, lonMin: -51.1, lonMax: -50.95 }
-
-export function dentroDaArea(lat, lon) {
-  return lat >= AREA.latMin && lat <= AREA.latMax && lon >= AREA.lonMin && lon <= AREA.lonMax
 }

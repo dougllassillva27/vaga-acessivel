@@ -3,13 +3,16 @@ import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
 import fastifyCookie from '@fastify/cookie'
+import fastifyMultipart from '@fastify/multipart'
 import { pool, migrate, seedIfEmpty } from './db.js'
 import { registerAdmin } from './admin.js'
+import { registerReportes } from './reportes.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = Fastify({ logger: true })
 
 await app.register(fastifyCookie)
+await app.register(fastifyMultipart, { limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 15 } })
 
 app.get('/health', async (request, reply) => {
   try {
@@ -60,6 +63,7 @@ app.get('/api/vagas', async (request) => {
 })
 
 await registerAdmin(app)
+await registerReportes(app)
 
 await app.register(fastifyStatic, {
   root: path.join(__dirname, '..', 'public'),
