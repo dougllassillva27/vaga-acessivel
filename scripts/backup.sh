@@ -9,7 +9,11 @@ DESTINO="/var/backups/vaga-acessivel"
 RETENCAO_DIAS=14
 TABELAS_ESPERADAS=3
 
+# Dump tem dado de gente: arquivo nasce 600, diretorio 750.
+umask 077
+
 mkdir -p "$DESTINO"
+chmod 750 "$DESTINO"
 CARIMBO=$(date +%Y%m%d-%H%M%S)
 ARQUIVO="$DESTINO/vagas-$CARIMBO.sql.gz"
 

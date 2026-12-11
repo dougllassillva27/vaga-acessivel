@@ -173,6 +173,10 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **Street View API** segue adiada até o projeto justificar o pré-pagamento de R$ 170. Os scripts de coleta estão prontos em `scripts/`.
 - **Divulgar**: o app só ganha valor com uso. Caminhos naturais são grupos de PCD e idosos da região, associações locais e a Rizzo Parking, que opera a Área Azul de Sapiranga e tem o georreferenciamento das vagas.
 
+## Revisão de segurança (11/12/2026)
+
+Documento completo em `docs/REVISAO-SEGURANCA.md`. Seis achados corrigidos, entre eles dois de severidade alta: XSS armazenado no balão do mapa (endereço digitado no formulário público era interpolado em HTML) e `@fastify/static` desatualizado com quatro advisories de path traversal. Também corrigidos: upload que aceitava qualquer conteúdo com nome de imagem, arquivo inexistente que devolvia HTML com 200, ausência de CSP/HSTS/Permissions-Policy e permissões frouxas em `.env` e nos backups. `npm audit --omit=dev` passou de 3 pacotes vulneráveis para zero.
+
 ## Lições operacionais
 
 - **Teste de dentro da VPS dá falso negativo.** A OCI não faz hairpin no próprio IP público: `curl https://estacionamentos.dougllassillva.com.br/` disparado da instância falha com timeout, e o serviço está no ar. Para provar acesso público, testar de fora (o `curl` para `https://r.jina.ai/<url>` devolve o corpo real) ou usar `--resolve` apontando para `127.0.0.1`.
@@ -200,8 +204,16 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **A raiz de `/home/ubuntu` é varrida e esvaziada.** O plugin `raiz-limpa` do perfil move qualquer diretório novo na raiz da home para `cache/trash-raiz`, com debounce de 10 s. Backups criados em `/home/ubuntu/backups` foram movidos três vezes para a lixeira, sem erro em nenhum log do projeto. Backup e qualquer dado que precise durar vão para `/var/backups` ou para dentro de `dodo/`, nunca para a raiz da home.
 - **`pg_isready` responde antes do banco existir.** Durante a inicialização do container Postgres, o `pg_isready` já aceita conexão enquanto o banco do `POSTGRES_DB` ainda está sendo criado, e o `psql -d vagas` falha com "database does not exist". Esperar por `psql -d <banco> -c 'select 1'` é o que prova que está pronto.
 
+- **`setHTML` do MapLibre é sink de XSS quando o texto vem do banco.** Endereço digitado no formulário público e aprovado no painel vira HTML executado para todo visitante. Toda interpolação em string de HTML precisa passar por escape, mesmo campo que "parece só texto".
+- **Validação de upload por mimetype declarado não é validação.** Qualquer um envia HTML renomeado para `.jpg` e o servidor aceita. Conferir a assinatura real do arquivo (JPEG, PNG, WebP) é o mínimo antes de gravar.
+- **`npm audit --omit=dev` é parte do deploy, não luxo.** `@fastify/static` na versão do template acumulava quatro advisories de path traversal; o audit pegaria isso na primeira semana.
+- **Fallback de SPA serve HTML para qualquer arquivo inexistente.** `/favicon.ico` e `/robots.txt` respondiam 200 com HTML. Regra por extensão (404 quando tem extensão e o arquivo não existe) resolve sem quebrar `/admin` e `/indicar`.
+- **CSP precisa ser testada com o mapa carregado, não só aplicada.** Adivinhar a allowlist de tile quebra o app em silêncio. `chromium --headless --enable-logging=stderr` mostra as violações e prova que o canvas renderizou.
+- **`curl` normaliza `../` antes de enviar.** Teste de path traversal com curl comum não prova nada: o servidor recebe `/etc/passwd` e responde 200 com o HTML do app. Use `--path-as-is` e confira o CONTEÚDO, não só o status.
+
 ## Histórico
 
+- **11/12/2026**: Revisão de segurança concluída. Corrigidos XSS armazenado no balão, `@fastify/static` vulnerável (agora zero no `npm audit`), upload sem validação de assinatura, arquivo inexistente devolvendo HTML e falta de CSP/HSTS/Permissions-Policy; `.env` e backups fechados em 600. Adicionados `robots.txt`, `sitemap.xml`, `package-lock.json` e CI de testes.
 - **11/12/2026**: Sprint 6 concluída. Backup diário validado e testado por restauração real em Postgres limpo, export semanal idempotente, dois systemd timers ativos, README de subida do zero e exemplo de nginx. Correções no caminho: `EACCES` do export (`vagas.geojson` era root na imagem), timestamp que fazia o export commitar sem mudança, destino de backup movido de `/home/ubuntu/backups` para `/var/backups` porque o guard `raiz-limpa` varria a home, e espera de restauração passou a checar o banco e não só o `pg_isready`.
 - **11/12/2026**: Sprint 5 concluída. PWA instalável com manifest, ícones e service worker; lista acessível em `<details>` com as mesmas informações do mapa; contraste de texto em AA e bordas em 3:1; tipografia passou a escalar com a preferência do sistema; aviso de vaga não verificada há mais de 12 meses vindo do servidor. Correção de build: `.dockerignore` sem âncora estava descartando `web/public`.
 - **11/12/2026**: Sprint 4 concluída. Botões "Não existe mais" e "Ocupada indevidamente" no card da vaga, pino cinza para `em_verificacao`, contador de 30 dias, reverificação no painel. `trustProxy` ligado e nginx passou a sobrescrever `X-Forwarded-For`, corrigindo o limite por IP em produção. Banco devolvido ao estado limpo: 4 vagas verificadas, zero sinalizações.

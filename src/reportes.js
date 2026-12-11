@@ -4,6 +4,7 @@ import path from 'node:path'
 import { pool } from './db.js'
 import { validarReporte, encontrarDuplicata, hashIp } from './geo.js'
 import { exigirLogin } from './auth.js'
+import { imagemValida } from './arquivos.js'
 
 const LIMITE_POR_IP = 5
 const LIMITE_GLOBAL_DIA = 200
@@ -70,6 +71,10 @@ export async function registerReportes(app) {
           if (parte.file.truncated || buffer.length > 4 * 1024 * 1024) {
             reply.code(413)
             return { erro: 'A foto passou de 4 MB.' }
+          }
+          if (!imagemValida(buffer, parte.mimetype)) {
+            reply.code(400)
+            return { erro: 'O arquivo enviado não é uma imagem JPG, PNG ou WebP de verdade.' }
           }
           fotoBuffer = buffer
           fotoExt = parte.mimetype.split('/')[1].replace('jpeg', 'jpg')

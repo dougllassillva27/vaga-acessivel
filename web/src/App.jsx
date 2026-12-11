@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { escaparHtml } from './escape.js'
 
 const ESTILO = 'https://tiles.openfreemap.org/styles/liberty'
 const CENTRO = [-51.006475, -29.638144]
@@ -31,16 +32,19 @@ export default function App() {
 
   const htmlPopup = (p, mensagem) => {
     const titulo = p.tipo === 'pcd' ? 'Vaga PCD' : 'Vaga para idoso'
+    const endereco = escaparHtml(p.endereco) || 'sem endereço'
+    const referencia = p.referencia ? escaparHtml(p.referencia) : ''
+    const quantidade = escaparHtml(p.quantidade)
     const linhas = [
       `<strong>${titulo}</strong>`,
-      `<span class="popup-linha">${p.quantidade} vaga(s) · ${p.endereco || 'sem endereço'}</span>`,
-      p.referencia ? `<span class="popup-linha">${p.referencia}</span>` : '',
-      `<span class="popup-meta">verificada em ${formatarData(p.verificado_em)}</span>`,
+      `<span class="popup-linha">${quantidade} vaga(s) · ${endereco}</span>`,
+      referencia ? `<span class="popup-linha">${referencia}</span>` : '',
+      `<span class="popup-meta">verificada em ${escaparHtml(formatarData(p.verificado_em))}</span>`,
       p.status === 'em_verificacao'
         ? '<span class="popup-alerta">Em verificação pela comunidade</span>'
         : '',
       p.ocupada_30d > 0
-        ? `<span class="popup-meta">${p.ocupada_30d} relato(s) de ocupação em 30 dias</span>`
+        ? `<span class="popup-meta">${escaparHtml(p.ocupada_30d)} relato(s) de ocupação em 30 dias</span>`
         : '',
       p.desatualizada
         ? '<span class="popup-alerta">Não verificada há mais de 12 meses</span>'
@@ -50,7 +54,7 @@ export default function App() {
         '<button type="button" data-acao="sumiu">Não existe mais</button>' +
         '<button type="button" data-acao="ocupada">Ocupada indevidamente</button>' +
         '</div>',
-      mensagem ? `<span class="popup-msg">${mensagem}</span>` : ''
+      mensagem ? `<span class="popup-msg">${escaparHtml(mensagem)}</span>` : ''
     ]
     return `<div class="popup-vaga">${linhas.filter(Boolean).join('')}</div>`
   }
