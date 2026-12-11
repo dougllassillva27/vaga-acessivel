@@ -90,7 +90,7 @@ Para provar acesso público, **não teste de dentro da VPS**: a OCI não faz hai
 O banco é pequeno (alguns MB), então o backup é `pg_dump` comprimido.
 
 ```
-./scripts/backup.sh              # gera /home/ubuntu/backups/vaga-acessivel/vagas-<data>.sql.gz
+./scripts/backup.sh              # gera /var/backups/vaga-acessivel/vagas-<data>.sql.gz
 ./scripts/testar-restauracao.sh  # restaura o último backup num Postgres limpo e confere
 ```
 
@@ -99,7 +99,7 @@ O backup valida o gzip e exige as três tabelas antes de considerar sucesso, e a
 Restaurar manualmente:
 
 ```
-gzip -dc /home/ubuntu/backups/vaga-acessivel/vagas-<data>.sql.gz | \
+gzip -dc /var/backups/vaga-acessivel/vagas-<data>.sql.gz | \
   docker compose exec -T db psql -U vagas -d vagas
 ```
 

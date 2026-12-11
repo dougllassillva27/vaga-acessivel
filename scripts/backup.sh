@@ -3,7 +3,9 @@
 set -euo pipefail
 
 PROJETO="/home/ubuntu/dodo/aplicacoes/estacionamentos"
-DESTINO="/home/ubuntu/backups/vaga-acessivel"
+# Fora da home de proposito: a raiz de /home/ubuntu e varrida pelo guard
+# raiz-limpa do Hermes, que move tudo para a lixeira.
+DESTINO="/var/backups/vaga-acessivel"
 RETENCAO_DIAS=14
 TABELAS_ESPERADAS=3
 

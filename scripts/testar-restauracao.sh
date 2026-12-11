@@ -2,7 +2,7 @@
 # Prova que o backup mais recente restaura num Postgres limpo.
 set -euo pipefail
 
-DESTINO="/home/ubuntu/backups/vaga-acessivel"
+DESTINO="/var/backups/vaga-acessivel"
 CONTAINER="teste-restauracao-vaga"
 PORTA=55432
 
@@ -24,12 +24,21 @@ docker run -d --name "$CONTAINER" \
   -e POSTGRES_PASSWORD=teste -e POSTGRES_USER=vagas -e POSTGRES_DB=vagas \
   -p "127.0.0.1:$PORTA:5432" postgres:16-alpine >/dev/null
 
-for _ in $(seq 1 30); do
-  if docker exec "$CONTAINER" pg_isready -U vagas -d vagas >/dev/null 2>&1; then
+# Esperar o banco existir de verdade. pg_isready sozinho responde cedo,
+# durante a inicializacao, quando o banco ainda nao foi criado.
+PRONTO=0
+for _ in $(seq 1 60); do
+  if docker exec "$CONTAINER" psql -U vagas -d vagas -c 'select 1' >/dev/null 2>&1; then
+    PRONTO=1
     break
   fi
   sleep 1
 done
+
+if [ "$PRONTO" -ne 1 ]; then
+  echo "ERRO: banco de teste nao ficou pronto em 60s" >&2
+  exit 1
+fi
 
 gzip -dc "$ARQUIVO" | docker exec -i "$CONTAINER" psql -U vagas -d vagas -q >/dev/null
 
