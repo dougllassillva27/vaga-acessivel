@@ -142,6 +142,49 @@ export async function registerAdmin(app) {
     return { vaga: rows[0] }
   })
 
+  app.patch('/api/admin/vagas/:id', { preHandler: exigirLogin }, async (request, reply) => {
+    const id = Number(request.params.id)
+    const corpo = request.body || {}
+    const tipo = corpo.tipo
+    const quantidade = Number(corpo.quantidade || 1)
+    const lat = Number(corpo.lat)
+    const lon = Number(corpo.lon)
+
+    if (!Number.isInteger(id) || id <= 0) {
+      reply.code(400)
+      return { erro: 'Vaga invalida.' }
+    }
+    if (tipo !== 'pcd' && tipo !== 'idoso') {
+      reply.code(400)
+      return { erro: 'Tipo deve ser pcd ou idoso.' }
+    }
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      reply.code(400)
+      return { erro: 'Coordenada invalida. Clique no mapa para marcar o ponto.' }
+    }
+    if (!dentroDaArea(lat, lon)) {
+      reply.code(400)
+      return { erro: 'Ponto fora da area de Sapiranga e Campo Bom.' }
+    }
+
+    // Corrigir no painel significa que a vaga foi conferida: volta a
+    // verificada hoje, mesmo que estivesse marcada pela comunidade.
+    const { rows } = await pool.query(
+      `update vagas
+          set tipo = $1, quantidade = $2, endereco = $3, referencia = $4,
+              lat = $5, lon = $6, status = 'verificada', verificado_em = current_date
+        where id = $7
+        returning id, tipo, quantidade, endereco, referencia, lat, lon, fonte, status, verificado_em`,
+      [tipo, quantidade, corpo.endereco || null, corpo.referencia || null, lat, lon, id]
+    )
+
+    if (!rows.length) {
+      reply.code(404)
+      return { erro: 'Vaga nao encontrada.' }
+    }
+    return { vaga: rows[0] }
+  })
+
   app.delete('/api/admin/vagas/:id', { preHandler: exigirLogin }, async (request, reply) => {
     const id = Number(request.params.id)
     if (!Number.isInteger(id)) {

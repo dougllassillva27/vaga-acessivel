@@ -10,12 +10,8 @@ const SATELITE = {
         'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
       ],
       tileSize: 256,
+      maxzoom: 18,
       attribution: 'Imagens: Esri, Maxar, Earthstar Geographics'
-    },
-    etiquetas: {
-      type: 'raster',
-      tiles: ['https://tiles.openfreemap.org/styles/liberty/{z}/{x}/{y}.png'],
-      tileSize: 256
     }
   },
   layers: [{ id: 'satelite', type: 'raster', source: 'esri' }]
@@ -38,6 +34,7 @@ export default function Admin() {
   const [termo, setTermo] = useState('')
   const [resultados, setResultados] = useState([])
   const [buscando, setBuscando] = useState(false)
+  const [editando, setEditando] = useState(null)
 
   const pedir = async (url, opcoes = {}) => {
     const resposta = await fetch(url, { credentials: 'same-origin', ...opcoes })
@@ -106,6 +103,9 @@ export default function Admin() {
       style: SATELITE,
       center: [-51.006475, -29.638144],
       zoom: 17,
+      // O satelite da Esri vai mais longe, mas o mapa de etiquetas usa o mesmo
+      // OpenFreeMap com maxzoom 14. Teto unico para os dois mapas.
+      maxZoom: 18,
       attributionControl: { compact: true }
     })
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
@@ -118,6 +118,47 @@ export default function Admin() {
     })
     mapa.current = m
   }, [logado])
+
+  // Marcador arrastavel: a posicao e corrigida com o dedo, sem precisar
+  // acertar o clique de novo no ponto exato.
+  const posicionarMarcador = (lat, lon, cor = '#ffb300') => {
+    const m = mapa.current
+    if (!m) return
+    if (marcador.current) marcador.current.remove()
+    marcador.current = new maplibregl.Marker({ color: cor, draggable: true })
+      .setLngLat([lon, lat])
+      .addTo(m)
+    marcador.current.on('dragend', () => {
+      const posicao = marcador.current.getLngLat()
+      setPonto({ lat: posicao.lat, lon: posicao.lng })
+    })
+  }
+
+  const editarVaga = (v) => {
+    setEditando(v.id)
+    setForm({
+      tipo: v.tipo,
+      quantidade: v.quantidade,
+      endereco: v.endereco || '',
+      referencia: v.referencia || ''
+    })
+    const alvo = { lat: Number(v.lat), lon: Number(v.lon) }
+    setPonto(alvo)
+    posicionarMarcador(alvo.lat, alvo.lon)
+    mapa.current?.flyTo({ center: [alvo.lon, alvo.lat], zoom: 17 })
+    setAviso(`Editando a vaga ${v.id}. Arraste o pino para corrigir a posição.`)
+  }
+
+  const cancelarEdicao = () => {
+    setEditando(null)
+    setForm(ITENS_VAZIOS)
+    setPonto(null)
+    if (marcador.current) {
+      marcador.current.remove()
+      marcador.current = null
+    }
+    setAviso('')
+  }
 
   const entrar = async (evento) => {
     evento.preventDefault()
@@ -176,8 +217,10 @@ export default function Admin() {
       setAviso('Clique no mapa para marcar o ponto da vaga.')
       return
     }
-    const r = await pedir('/api/admin/vagas', {
-      method: 'POST',
+    const alvo = editando ? `/api/admin/vagas/${editando}` : '/api/admin/vagas'
+    const metodo = editando ? 'PATCH' : 'POST'
+    const r = await pedir(alvo, {
+      method: metodo,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...form, quantidade: Number(form.quantidade), ...ponto })
     })
@@ -186,7 +229,8 @@ export default function Admin() {
       setAviso(dados.erro || 'Não foi possível salvar')
       return
     }
-    setAviso('Vaga salva.')
+    setAviso(editando ? `Vaga ${editando} atualizada.` : 'Vaga salva.')
+    setEditando(null)
     setForm(ITENS_VAZIOS)
     if (marcador.current) {
       marcador.current.remove()
@@ -341,7 +385,14 @@ export default function Admin() {
             onChange={(e) => setForm({ ...form, referencia: e.target.value })}
           />
 
-          <button type="submit" className="botao-primario">Salvar vaga</button>
+          <button type="submit" className="botao-primario">
+            {editando ? 'Salvar alterações' : 'Salvar vaga'}
+          </button>
+          {editando && (
+            <button type="button" className="botao-secundario" onClick={cancelarEdicao}>
+              Cancelar edição
+            </button>
+          )}
           {aviso && <p role="alert" className="aviso">{aviso}</p>}
         </form>
       </div>
@@ -400,6 +451,13 @@ export default function Admin() {
                   Reverificar
                 </button>
               )}
+              <button
+                type="button"
+                className={editando === v.id ? 'botao-primario' : 'botao-secundario'}
+                onClick={() => editarVaga(v)}
+              >
+                {editando === v.id ? 'Editando' : 'Editar'}
+              </button>
               <button type="button" className="botao-perigo" onClick={() => excluir(v.id)}>
                 Excluir
               </button>

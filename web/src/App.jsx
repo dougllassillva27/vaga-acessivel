@@ -134,17 +134,57 @@ export default function App() {
   }, [filtro])
 
   useEffect(() => {
-    const m = new maplibregl.Map({
-      container: mapaRef.current,
-      style: ESTILO,
-      center: CENTRO,
-      zoom: 14,
-      attributionControl: { compact: true }
-    })
-    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
-    m.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false, showAccuracyCircle: false }), 'top-right')
-    mapa.current = m
-    return () => m.remove()
+    let cancelado = false
+
+    const criar = (estilo) => {
+      if (cancelado || !mapaRef.current) return
+      const m = new maplibregl.Map({
+        container: mapaRef.current,
+        style: estilo,
+        center: CENTRO,
+        zoom: 14,
+        // Acima de z16 o provedor de tiles nao entrega mais feicao util: em z17
+        // sobram 4 ruas na tela e em z18 apenas 2. Travar em 16 evita a faixa
+        // em que o mapa esvazia e mostra "dado indisponivel".
+        maxZoom: 16,
+        attributionControl: { compact: true }
+      })
+      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+      m.addControl(
+        new maplibregl.GeolocateControl({ trackUserLocation: false, showAccuracyCircle: false }),
+        'top-right'
+      )
+      mapa.current = m
+      // Diagnostico opt-in: so expoe o mapa quando a URL pede ?debug.
+      if (new URLSearchParams(window.location.search).has('debug')) {
+        window.__mapa = m
+      }
+    }
+
+    // O estilo do OpenFreeMap corta todas as camadas em zoom 14. Acima disso o
+    // mapa nao "perde o dado": ele para de desenhar qualquer camada e mostra a
+    // mensagem de dado indisponivel. Removendo esse corte a camada continua
+    // sendo desenhada com o tile 14 esticado (overzoom), que e o que permite
+    // conferir a calcada em zoom de rua.
+    fetch(ESTILO)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('estilo'))))
+      .then((estilo) => {
+        for (const camada of estilo.layers || []) {
+          if (typeof camada.maxzoom === 'number' && camada.maxzoom <= 14) {
+            delete camada.maxzoom
+          }
+        }
+        criar(estilo)
+      })
+      .catch(() => criar(ESTILO))
+
+    return () => {
+      cancelado = true
+      if (mapa.current) {
+        mapa.current.remove()
+        mapa.current = null
+      }
+    }
   }, [])
 
   useEffect(() => {
