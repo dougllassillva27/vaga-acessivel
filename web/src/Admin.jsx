@@ -34,6 +34,9 @@ export default function Admin() {
   const [ponto, setPonto] = useState(null)
   const [form, setForm] = useState(ITENS_VAZIOS)
   const [coletando, setColetando] = useState(false)
+  const [termo, setTermo] = useState('')
+  const [resultados, setResultados] = useState([])
+  const [buscando, setBuscando] = useState(false)
 
   const pedir = async (url, opcoes = {}) => {
     const resposta = await fetch(url, { credentials: 'same-origin', ...opcoes })
@@ -101,6 +104,39 @@ export default function Admin() {
     }
     setSenha('')
     setLogado(true)
+  }
+
+  const buscarEndereco = async () => {
+    if (termo.trim().length < 4) {
+      setAviso('Digite pelo menos 4 caracteres do endereço.')
+      return
+    }
+    setAviso('')
+    setBuscando(true)
+    try {
+      const r = await pedir(`/api/admin/buscar?q=${encodeURIComponent(termo.trim())}`)
+      const dados = await r.json()
+      if (!r.ok) {
+        setAviso(dados.erro || 'Busca indisponível.')
+        setResultados([])
+        return
+      }
+      setResultados(dados.resultados || [])
+      if (!dados.resultados?.length) setAviso('Nenhum endereço encontrado dentro de Sapiranga e Campo Bom.')
+    } catch (e) {
+      setAviso(e.message)
+    } finally {
+      setBuscando(false)
+    }
+  }
+
+  const escolherResultado = (item) => {
+    setPonto({ lat: item.lat, lon: item.lon })
+    setResultados([])
+    if (marcador.current) marcador.current.remove()
+    marcador.current = new maplibregl.Marker({ color: '#6fb3ff' }).setLngLat([item.lon, item.lat]).addTo(mapa.current)
+    mapa.current.flyTo({ center: [item.lon, item.lat], zoom: 18 })
+    if (!form.endereco) setForm({ ...form, endereco: item.nome.split(',').slice(0, 3).join(',') })
   }
 
   const salvar = async (evento) => {
@@ -183,6 +219,40 @@ export default function Admin() {
         <div className="admin-mapa" ref={mapaRef} aria-label="Mapa de trabalho com imagem de satélite" />
 
         <form className="admin-form" onSubmit={salvar}>
+          <div className="admin-busca">
+            <label htmlFor="busca">Buscar endereço</label>
+            <div className="linha-busca">
+              <input
+                id="busca"
+                type="search"
+                placeholder="Avenida João Corrêa, 793"
+                value={termo}
+                onChange={(e) => setTermo(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    buscarEndereco()
+                  }
+                }}
+              />
+              <button type="button" className="botao-secundario" onClick={buscarEndereco} disabled={buscando}>
+                {buscando ? 'Buscando…' : 'Buscar'}
+              </button>
+            </div>
+          </div>
+
+          {resultados.length > 0 && (
+            <ul className="resultados-busca">
+              {resultados.map((item, indice) => (
+                <li key={`${item.lat}-${item.lon}-${indice}`}>
+                  <button type="button" onClick={() => escolherResultado(item)}>
+                    {item.nome}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
           <p className="dica">
             {ponto
               ? `Ponto marcado: ${ponto.lat.toFixed(6)}, ${ponto.lon.toFixed(6)}`

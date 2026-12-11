@@ -4,6 +4,8 @@ import { pool } from './db.js'
 const MAX_TENTATIVAS = 5
 const JANELA_MS = 15 * 60 * 1000
 const tentativas = new Map()
+const cacheBusca = new Map()
+const JANELA_CACHE_MS = 10 * 60 * 1000
 
 function bloqueado(ip) {
   const registro = tentativas.get(ip)
@@ -71,6 +73,42 @@ export async function registerAdmin(app) {
       return reply.send({ erro: 'Sessao expirada. Entre novamente.' })
     }
   }
+
+  app.get('/api/admin/buscar', { preHandler: exigirLogin }, async (request, reply) => {
+    const termo = String(request.query.q || '').trim()
+    if (termo.length < 4) {
+      reply.code(400)
+      return { erro: 'Digite pelo menos 4 caracteres do endereço.' }
+    }
+
+    const chave = termo.toLowerCase()
+    const emCache = cacheBusca.get(chave)
+    if (emCache && Date.now() - emCache.quando < JANELA_CACHE_MS) return { resultados: emCache.dados }
+
+    const url =
+      'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br' +
+      '&viewbox=-51.10,-29.58,-50.95,-29.75&bounded=1' +
+      `&q=${encodeURIComponent(termo)}`
+
+    try {
+      const resposta = await fetch(url, {
+        headers: { 'User-Agent': 'vaga-acessivel/0.2 (projeto comunitario de vagas PCD)' },
+        signal: AbortSignal.timeout(12000)
+      })
+      const lista = await resposta.json()
+      const resultados = lista.map((item) => ({
+        nome: item.display_name,
+        lat: Number(item.lat),
+        lon: Number(item.lon)
+      }))
+      cacheBusca.set(chave, { quando: Date.now(), dados: resultados })
+      return { resultados }
+    } catch (erro) {
+      request.log.error({ err: erro.message }, 'falha na busca de endereco')
+      reply.code(502)
+      return { erro: 'Busca de endereço indisponível agora. Marque o ponto no mapa.' }
+    }
+  })
 
   app.get('/api/admin/vagas', { preHandler: exigirLogin }, async () => {
     const { rows } = await pool.query(

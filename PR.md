@@ -95,6 +95,11 @@ Mapa: MapLibre com tiles vetoriais do OpenFreeMap (sem chave e sem violar a pol�
    Consequência aceita: "acessível" comunica PCD com clareza e idoso nem tanto, então o título da página e o H1 carregam o termo literal "vagas para PCD e idoso". Nome de marca não faz o trabalho do SEO.
    Custo: registro no Registro.br, ordem de R$ 40 por ano.
 
+10. **Street View API adiada; levantamento manual com apoio de busca por endereço.**
+    Medido: a Street View Static API dá 10.000 requisições grátis por mês, com US$ 7 por 1.000 acima disso, e o levantamento das duas cidades custaria de 200 a 500 imagens, ou seja de 2% a 5% da cota. O que barrou não foi o preço por requisição, foi o **pré-pagamento único de ativação de R$ 170** exigido pelo Google Cloud na verificação de risco da conta, que é crédito reembolsável mas imobiliza caixa, além de exigir cartão e ter relato documentado de conta fechada com saldo preso no Brasil.
+    Alternativa escolhida: levantamento manual no painel, agora com busca por endereço via Nominatim (gratuito, limitado aos dois municípios) e o Street View aberto em nova aba quando for preciso conferir o local.
+    Reavaliar quando o projeto justificar o pré-pagamento. Os scripts de coleta automática ficam no repositório, prontos, sem uso.
+
 ## Sprints
 
 Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.

@@ -237,6 +237,43 @@ button,
   padding-bottom: 8px;
 }
 
+.admin-busca {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.linha-busca {
+  display: flex;
+  gap: 8px;
+}
+
+.linha-busca input {
+  flex: 1;
+  min-width: 0;
+}
+
+.resultados-busca {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.resultados-busca button {
+  width: 100%;
+  text-align: left;
+  font-weight: 400;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  padding: 10px 12px;
+  background: #1d1d1d;
+}
+
 .dica {
   margin: 0;
   font-size: 0.95rem;
