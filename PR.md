@@ -125,6 +125,7 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **Critério de aceite**: 20 vagas no banco com coordenada conferida, export gera `vagas.geojson`, mapa mostra as 20, e reimportar em banco vazio reproduz exatamente o mesmo conjunto.
 - **Estado**: em andamento. Painel entregue e testado em 11/12/2026: login com senha em scrypt e cookie HttpOnly, lista de vagas, criação com clique no mapa mais formulário, exclusão, exportação em GeoJSON, satélite do Esri com botão que abre o Street View no ponto marcado. Validação: criação dentro da área devolve 201; ponto fora da área, tipo inválido e coordenada ausente devolvem 400; `/admin` renderiza a tela de login; rota de admin sem cookie devolve 401.
   **Bloqueio do levantamento**: o satélite do Esri não passa de z19 nessa área e não permite ler o símbolo no asfalto, medido e registrado nas lições. As 20 vagas reais dependem de Street View ou de conhecimento local, e não foram inventadas.
+  **Dado real inserido em 11/12/2026**: 4 vagas PCD, 3 em Campo Bom (Caixa Econômica na Av. João Schumann, Voluntários da Pátria ao lado da Panvel, Av. Brasil) e 1 em Sapiranga (Chaves Barcelos, ao lado do Rissul). As 3 vagas de teste foram excluídas, a API pública passou a devolver 4 e o `vagas.geojson` foi exportado com elas. O critério de 20 vagas continua aberto.
 
 ### Sprint 3: reporte de vaga nova
 - **Objetivo**: qualquer pessoa indica uma vaga sem login, e ela aparece depois da sua aprovação.

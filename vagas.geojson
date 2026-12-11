@@ -1,41 +1,81 @@
 {
   "type": "FeatureCollection",
-  "nome": "vagas-de-teste-da-sprint-1",
+  "gerado_em": "2026-12-11T13:04:13.615Z",
   "features": [
     {
       "type": "Feature",
-      "geometry": { "type": "Point", "coordinates": [-51.006475, -29.638144] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.057348,
+          -29.680788
+        ]
+      },
       "properties": {
         "tipo": "pcd",
-        "quantidade": 2,
-        "endereco": "Avenida João Corrêa, 793, Centro, Sapiranga",
-        "referencia": "PONTO DE TESTE da Sprint 1, conferir no local",
-        "fonte": "seed_teste",
-        "verificado_em": "2026-12-10"
+        "quantidade": 1,
+        "endereco": "Avenida João Schumann, 99, Centro, Campo Bom",
+        "referencia": "em frente à Caixa Econômica",
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
       }
     },
     {
       "type": "Feature",
-      "geometry": { "type": "Point", "coordinates": [-51.002141, -29.63797] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.056818,
+          -29.679566
+        ]
+      },
       "properties": {
-        "tipo": "idoso",
+        "tipo": "pcd",
         "quantidade": 1,
-        "endereco": "Avenida João Corrêa, Centro, Sapiranga",
-        "referencia": "PONTO DE TESTE da Sprint 1, conferir no local",
-        "fonte": "seed_teste",
-        "verificado_em": "2026-12-10"
+        "endereco": "Rua Voluntários da Pátria, Centro, Campo Bom",
+        "referencia": "ao lado da Panvel",
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
       }
     },
     {
       "type": "Feature",
-      "geometry": { "type": "Point", "coordinates": [-51.010484, -29.637386] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.058267,
+          -29.679506
+        ]
+      },
       "properties": {
         "tipo": "pcd",
         "quantidade": 1,
-        "endereco": "Avenida João Corrêa, Centro, Sapiranga",
-        "referencia": "PONTO DE TESTE da Sprint 1, conferir no local",
-        "fonte": "seed_teste",
-        "verificado_em": "2026-12-10"
+        "endereco": "Avenida Brasil, Campo Bom",
+        "referencia": "ponto indicado no mapa, conferir no local",
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.000056,
+          -29.646592
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Rua Chaves Barcelos, Sapiranga",
+        "referencia": "ao lado do Rissul",
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
       }
     }
   ]
