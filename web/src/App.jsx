@@ -27,6 +27,34 @@ export default function App() {
   const [filtro, setFiltro] = useState(filtroDaUrl)
   const [vagas, setVagas] = useState([])
   const [estado, setEstado] = useState('carregando')
+  const [selecionada, setSelecionada] = useState(null)
+  const [avisoSinal, setAvisoSinal] = useState('')
+  const [enviandoSinal, setEnviandoSinal] = useState(false)
+
+  const sinalizar = async (tipo) => {
+    if (!selecionada) return
+    setEnviandoSinal(true)
+    setAvisoSinal('')
+    try {
+      const r = await fetch(`/api/vagas/${selecionada.id}/sinalizar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo })
+      })
+      const dados = await r.json()
+      if (!r.ok) {
+        setAvisoSinal(dados.erro || 'Não foi possível registrar agora.')
+        return
+      }
+      setAvisoSinal(dados.mensagem)
+      const atualizadas = await fetch(`/api/vagas?tipo=${filtro}`).then((x) => x.json())
+      setVagas(atualizadas.features || [])
+    } catch {
+      setAvisoSinal('Falha de conexão. Tente novamente.')
+    } finally {
+      setEnviandoSinal(false)
+    }
+  }
 
   useEffect(() => {
     const url = new URL(window.location.href)
@@ -81,7 +109,12 @@ export default function App() {
         type: 'circle',
         source: fonte,
         paint: {
-          'circle-color': ['match', ['get', 'tipo'], 'pcd', '#1a73e8', '#b26a00'],
+          'circle-color': [
+            'case',
+            ['==', ['get', 'status'], 'em_verificacao'],
+            '#7a7a7a',
+            ['match', ['get', 'tipo'], 'pcd', '#1a73e8', '#b26a00']
+          ],
           'circle-radius': 11,
           'circle-stroke-width': 3,
           'circle-stroke-color': '#ffffff'
@@ -89,12 +122,19 @@ export default function App() {
       })
       m.on('click', 'vagas-ponto', (evento) => {
         const p = evento.features[0].properties
+        setSelecionada(p)
+        setAvisoSinal('')
+        const aviso = p.status === 'em_verificacao' ? '<br><em>Em verificação pela comunidade</em>' : ''
+        const ocupada =
+          p.ocupada_30d > 0 ? `<br><small>${p.ocupada_30d} relato(s) de ocupação em 30 dias</small>` : ''
         new maplibregl.Popup({ offset: 14 })
           .setLngLat(evento.features[0].geometry.coordinates)
           .setHTML(
             `<strong>${p.tipo === 'pcd' ? 'Vaga PCD' : 'Vaga para idoso'}</strong><br>` +
               `${p.quantidade} vaga(s)<br>${p.endereco || 'sem endereço'}<br>` +
-              `<small>verificada em ${formatarData(p.verificado_em)}</small>`
+              `<small>verificada em ${formatarData(p.verificado_em)}</small>` +
+              aviso +
+              ocupada
           )
           .addTo(m)
       })
@@ -135,6 +175,54 @@ export default function App() {
       </div>
 
       <main className="mapa" ref={mapaRef} aria-label="Mapa de vagas preferenciais" />
+
+      {selecionada && (
+        <section className="card-vaga" aria-live="polite">
+          <div className="card-topo">
+            <strong>{selecionada.tipo === 'pcd' ? 'Vaga PCD' : 'Vaga para idoso'}</strong>
+            <button
+              type="button"
+              className="fechar"
+              onClick={() => setSelecionada(null)}
+              aria-label="Fechar detalhes da vaga"
+            >
+              ×
+            </button>
+          </div>
+          <p className="card-endereco">
+            {selecionada.quantidade} vaga(s) · {selecionada.endereco || 'sem endereço'}
+            {selecionada.referencia ? ` · ${selecionada.referencia}` : ''}
+          </p>
+          {selecionada.status === 'em_verificacao' && (
+            <p className="card-alerta">
+              Em verificação: a comunidade relatou que esta vaga pode não existir mais.
+            </p>
+          )}
+          <div className="card-acoes">
+            <button
+              type="button"
+              className="botao-secundario"
+              disabled={enviandoSinal}
+              onClick={() => sinalizar('sumiu')}
+            >
+              Não existe mais
+            </button>
+            <button
+              type="button"
+              className="botao-secundario"
+              disabled={enviandoSinal}
+              onClick={() => sinalizar('ocupada')}
+            >
+              Ocupada indevidamente
+            </button>
+          </div>
+          {avisoSinal && (
+            <p role="status" className="aviso">
+              {avisoSinal}
+            </p>
+          )}
+        </section>
+      )}
 
       <footer className="rodape">
         {estado === 'carregando' && <span>Carregando vagas…</span>}

@@ -107,6 +107,55 @@ body {
   align-items: center;
 }
 
+.card-vaga {
+  margin: 0 16px 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.fechar {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.card-endereco {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--texto-fraco);
+}
+
+.card-alerta {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #ffd479;
+}
+
+.card-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card-acoes .botao-secundario {
+  flex: 1 1 160px;
+  font-size: 0.9rem;
+}
+
 .indicar {
   display: flex;
   flex-direction: column;
@@ -397,6 +446,11 @@ button,
 .etiqueta.idoso {
   background: #4a3208;
   color: #ffe1a8;
+}
+
+.etiqueta.alerta {
+  background: #4a3a08;
+  color: #ffd479;
 }
 
 .lista-endereco {

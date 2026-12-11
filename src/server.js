@@ -7,9 +7,10 @@ import fastifyMultipart from '@fastify/multipart'
 import { pool, migrate, seedIfEmpty } from './db.js'
 import { registerAdmin } from './admin.js'
 import { registerReportes } from './reportes.js'
+import { registerSinalizacoes } from './sinalizacoes.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const app = Fastify({ logger: true })
+const app = Fastify({ logger: true, trustProxy: true })
 
 await app.register(fastifyCookie)
 await app.register(fastifyMultipart, { limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 15 } })
@@ -36,10 +37,13 @@ app.get('/api/vagas', async (request) => {
   }
 
   const { rows } = await pool.query(
-    `select id, tipo, quantidade, endereco, referencia, lat, lon, fonte, status, verificado_em
-       from vagas
-      where ${condicoes.join(' and ')}
-      order by id`,
+    `select v.id, v.tipo, v.quantidade, v.endereco, v.referencia, v.lat, v.lon, v.fonte, v.status, v.verificado_em,
+            (select count(*) from sinalizacoes s
+              where s.vaga_id = v.id and s.tipo = 'ocupada'
+                and s.criado_em > now() - interval '30 days')::int as ocupada_30d
+       from vagas v
+      where ${condicoes.map((c) => c.replace(/\bstatus\b/, 'v.status').replace(/\btipo\b/, 'v.tipo')).join(' and ')}
+      order by v.id`,
     valores
   )
 
@@ -56,7 +60,8 @@ app.get('/api/vagas', async (request) => {
         referencia: v.referencia,
         fonte: v.fonte,
         status: v.status,
-        verificado_em: v.verificado_em
+        verificado_em: v.verificado_em,
+        ocupada_30d: v.ocupada_30d
       }
     }))
   }
@@ -64,6 +69,7 @@ app.get('/api/vagas', async (request) => {
 
 await registerAdmin(app)
 await registerReportes(app)
+await registerSinalizacoes(app)
 
 await app.register(fastifyStatic, {
   root: path.join(__dirname, '..', 'public'),

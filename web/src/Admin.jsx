@@ -202,6 +202,17 @@ export default function Admin() {
     carregarVagas()
   }
 
+  const reverificar = async (id) => {
+    const r = await pedir(`/api/admin/vagas/${id}/reverificar`, { method: 'POST' })
+    if (!r.ok) {
+      const dados = await r.json()
+      setAviso(dados.erro || 'Falha ao reverificar.')
+      return
+    }
+    setAviso('Vaga marcada como verificada hoje e os relatos foram limpos.')
+    carregarVagas()
+  }
+
   const sair = async () => {
     await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' })
     setLogado(false)
@@ -383,6 +394,12 @@ export default function Admin() {
               <span className="lista-meta">
                 {v.quantidade}x · {v.fonte} · {String(v.verificado_em).slice(0, 10)}
               </span>
+              {v.status === 'em_verificacao' && <span className="etiqueta alerta">em verificação</span>}
+              {v.status === 'em_verificacao' && (
+                <button type="button" className="botao-secundario" onClick={() => reverificar(v.id)}>
+                  Reverificar
+                </button>
+              )}
               <button type="button" className="botao-perigo" onClick={() => excluir(v.id)}>
                 Excluir
               </button>

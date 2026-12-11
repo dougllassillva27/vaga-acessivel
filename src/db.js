@@ -50,6 +50,17 @@ export async function migrate() {
   `)
   await pool.query('create index if not exists reportes_status_idx on reportes (status)')
   await pool.query('create index if not exists reportes_ip_idx on reportes (ip_hash, criado_em)')
+  await pool.query(`
+    create table if not exists sinalizacoes (
+      id          serial primary key,
+      vaga_id     integer not null references vagas(id) on delete cascade,
+      tipo        text not null check (tipo in ('sumiu', 'ocupada')),
+      ip_hash     text not null,
+      criado_em   timestamptz not null default now()
+    )
+  `)
+  await pool.query('create index if not exists sinalizacoes_vaga_idx on sinalizacoes (vaga_id, tipo, criado_em)')
+  await pool.query('create index if not exists sinalizacoes_ip_idx on sinalizacoes (ip_hash, criado_em)')
 }
 
 export async function seedIfEmpty() {
