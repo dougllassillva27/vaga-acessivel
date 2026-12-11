@@ -81,10 +81,21 @@ await app.register(fastifyStatic, {
 })
 
 app.setNotFoundHandler((request, reply) => {
-  if (request.url.startsWith('/api/')) {
+  const caminho = request.url.split('?')[0]
+
+  if (caminho.startsWith('/api/')) {
     reply.code(404)
     return { erro: 'rota nao encontrada' }
   }
+
+  // Pedido de arquivo que nao existe devolve 404 de verdade. Sem isso o SPA
+  // serve index.html para /favicon.ico e /robots.txt, e o navegador recebe
+  // HTML onde esperava imagem ou texto.
+  if (/\.[a-z0-9]{2,5}$/i.test(caminho)) {
+    reply.code(404)
+    return { erro: 'arquivo nao encontrado' }
+  }
+
   return reply.sendFile('index.html')
 })
 

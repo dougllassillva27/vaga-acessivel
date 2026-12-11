@@ -1,5 +1,5 @@
-const CACHE = 'vaga-acessivel-v1'
-const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']
+const CACHE = 'vaga-acessivel-v2'
+const SHELL = ['/', '/manifest.webmanifest', '/favicon.ico', '/icons/icon-192.png', '/icons/icon-512.png']
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
