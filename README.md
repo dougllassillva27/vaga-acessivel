@@ -53,6 +53,14 @@ docker run --rm -v "$PWD":/w -w /w node:24-alpine node scripts/gerar-hash-admin.
 
 O script confere o hash gerado antes de gravar e imprime só a confirmação.
 
+**Trocar a senha com o app já no ar** (pede a senha sem eco, gera o hash, recria o container e valida o login):
+
+```
+./scripts/trocar-senha-admin.sh
+```
+
+A senha em texto fica em `.senha-admin`, com permissão 600 e fora do Git. Para consultá-la: `cat .senha-admin`. Se o script terminar com `Senha trocada e login validado`, está funcionando de fato; se devolver erro, os logs do container dizem o motivo.
+
 **Atenção**: não use `$` em valor de `.env` lido pelo Compose. O Compose interpola e o valor chega truncado no container, sem erro. Por isso o hash usa `:` como separador.
 
 ### 3. Subir
