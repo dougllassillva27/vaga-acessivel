@@ -54,17 +54,25 @@ body {
 
 .filtros {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
   padding: 12px 16px;
-  overflow-x: auto;
 }
 
-.divisor {
+.barra-grupo {
+  display: flex;
+  gap: 6px;
   flex: none;
-  width: 1px;
-  align-self: stretch;
-  margin: 6px 4px;
-  background: var(--borda);
+}
+
+/* Separacao entre grupos sem empilhar tudo numa linha so. */
+.barra-grupo + .barra-grupo {
+  padding-left: 12px;
+  border-left: 1px solid var(--borda);
+}
+
+.select-cidade {
+  display: none;
 }
 
 .filtro {
@@ -655,5 +663,83 @@ button,
   .admin-form {
     flex: 1;
     overflow-y: auto;
+  }
+}
+
+
+/* Celular: tres grupos viram duas linhas, e a cidade usa seletor nativo. */
+@media (max-width: 640px) {
+  .topo {
+    padding: 10px 12px 2px;
+  }
+
+  .topo h1 {
+    font-size: 1.3rem;
+  }
+
+  .topo p {
+    font-size: 0.85rem;
+  }
+
+  .filtros {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .barra-grupo {
+    gap: 6px;
+  }
+
+  .barra-grupo + .barra-grupo {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .barra-tipo {
+    flex: 1 1 100%;
+  }
+
+  .barra-cidade {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .barra-vista {
+    flex: none;
+  }
+
+  .barra-vista .filtro {
+    padding: 0 10px;
+    font-size: 0.88rem;
+  }
+
+  .chips-cidade {
+    display: none;
+  }
+
+  .select-cidade {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 2px solid var(--borda);
+    border-radius: 999px;
+    background: var(--superficie);
+    color: var(--texto);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .filtro {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.92rem;
+  }
+
+  .legenda {
+    font-size: 0.78rem;
+    padding: 6px 10px;
+    gap: 4px 10px;
   }
 }

@@ -9,9 +9,9 @@ import { ESTILO_VETORIAL, SATELITE, semCorteDeZoom } from './estilos.js'
 const ESTILO = ESTILO_VETORIAL
 const CENTRO = [-51.006475, -29.638144]
 const FILTROS = [
-  { id: 'todos', rotulo: 'Todas as vagas' },
-  { id: 'pcd', rotulo: 'Pessoa com deficiência' },
-  { id: 'idoso', rotulo: 'Idoso' }
+  { id: 'todos', rotulo: 'Todas', nome: 'Todas as vagas' },
+  { id: 'pcd', rotulo: 'PCD', nome: 'Vagas para pessoa com deficiência' },
+  { id: 'idoso', rotulo: 'Idoso', nome: 'Vagas para idoso' }
 ]
 
 function filtroDaUrl() {
@@ -350,51 +350,69 @@ export default function App() {
         <p>Vagas reservadas para PCD e idoso em Sapiranga e Campo Bom</p>
       </header>
 
-      <div className="filtros" role="group" aria-label="Filtrar por tipo de vaga">
-        {FILTROS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            className={filtro === f.id ? 'filtro ativo' : 'filtro'}
-            aria-pressed={filtro === f.id}
-            onClick={() => setFiltro(f.id)}
+      <div className="filtros">
+        <div className="barra-grupo barra-tipo" role="group" aria-label="Filtrar por tipo de vaga">
+          {FILTROS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={filtro === f.id ? 'filtro ativo' : 'filtro'}
+              aria-pressed={filtro === f.id}
+              aria-label={f.nome}
+              onClick={() => setFiltro(f.id)}
+            >
+              {f.rotulo}
+            </button>
+          ))}
+        </div>
+
+        <div className="barra-grupo barra-cidade" role="group" aria-label="Filtrar por cidade">
+          <select
+            className="select-cidade"
+            aria-label="Cidade"
+            value={cidade}
+            onChange={(evento) => setCidade(evento.target.value)}
           >
-            {f.rotulo}
-          </button>
-        ))}
+            {CIDADES.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.id === 'todas' ? 'Todas' : c.rotulo}
+              </option>
+            ))}
+          </select>
 
-        <span className="divisor" aria-hidden="true" />
+          <div className="chips-cidade">
+            {CIDADES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={cidade === c.id ? 'filtro ativo' : 'filtro'}
+                aria-pressed={cidade === c.id}
+                onClick={() => setCidade(c.id)}
+              >
+                {c.rotulo}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        {CIDADES.map((c) => (
+        <div className="barra-grupo barra-vista" role="group" aria-label="Camada do mapa">
           <button
-            key={c.id}
             type="button"
-            className={cidade === c.id ? 'filtro ativo' : 'filtro'}
-            aria-pressed={cidade === c.id}
-            onClick={() => setCidade(c.id)}
+            className={vista === 'mapa' ? 'filtro ativo' : 'filtro'}
+            aria-pressed={vista === 'mapa'}
+            onClick={() => alternarVista('mapa')}
           >
-            {c.rotulo}
+            Mapa
           </button>
-        ))}
-
-        <span className="divisor" aria-hidden="true" />
-
-        <button
-          type="button"
-          className={vista === 'mapa' ? 'filtro ativo' : 'filtro'}
-          aria-pressed={vista === 'mapa'}
-          onClick={() => alternarVista('mapa')}
-        >
-          Mapa
-        </button>
-        <button
-          type="button"
-          className={vista === 'satelite' ? 'filtro ativo' : 'filtro'}
-          aria-pressed={vista === 'satelite'}
-          onClick={() => alternarVista('satelite')}
-        >
-          Satélite
-        </button>
+          <button
+            type="button"
+            className={vista === 'satelite' ? 'filtro ativo' : 'filtro'}
+            aria-pressed={vista === 'satelite'}
+            onClick={() => alternarVista('satelite')}
+          >
+            Satélite
+          </button>
+        </div>
       </div>
 
       <main className="area-mapa">

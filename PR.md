@@ -231,8 +231,13 @@ Documento completo em `docs/REVISAO-SEGURANCA.md`. Seis achados corrigidos, entr
 - **Ponto sem rua no OSM nao tem endereco, mas tem referencia util.** Usar os tres primeiros campos do `display_name` da ao conferente algo melhor que vazio.
 
 
+- **Nome de classe generico colide entre telas.** `.grupo` ja existia no CSS do formulario com padding proprio, e reaproveitar o nome fez a barra de filtros herdar 22px de sobra. Prefixo por componente (`.barra-grupo`) evita o problema sem precisar auditar o arquivo inteiro.
+- **Barra de filtros no celular precisa de grupos, nao de uma linha com rolagem.** Tres grupos com rotulos curtos quebram em duas linhas; medir altura e numero de linhas no navegador (390x844) mostrou 234px antes e 116px depois.
+- **Seletor nativo e melhor que chips quando o espaco aperta.** A cidade vira `<select>` abaixo de 640px e volta a ser chips no desktop; o resto do layout nao muda.
+
 ## Histórico
 
+- **11/12/2026**: Barra de filtros reorganizada para celular: tres grupos (tipo, cidade, camada), rotulos curtos (Todas, PCD, Idoso) e cidade como `select` nativo abaixo de 640px. Altura da barra caiu de 234px para 116px em duas linhas, sem rolagem lateral; desktop segue em uma linha.
 - **11/12/2026**: Bug do satelite corrigido (setStyle assincrono montava as camadas no estilo antigo; agora espera `style.load` e os handlers sao unicos por mapa). Painel ganhou as vagas ja cadastradas desenhadas no mapa com enquadramento inicial, `maxZoom` 19 e preenchimento automatico de endereco por geocodificacao reversa ao clicar ou arrastar o pino (`GET /api/admin/reverso`).
 - **11/12/2026**: Corrigido bug de F5 que abria a pagina sem nenhuma vaga (faltava sinal de mapa pronto para o efeito das camadas). Mapa ganhou **filtro por cidade** (Todas, Sapiranga, Campo Bom) que filtra a lista e posiciona o mapa; cidade inferida pela proximidade do centro, com testes. Estado do banco: 12 vagas, sendo 4 cadastradas pelo painel (Rua Tiradentes).
 - **11/12/2026**: Repositorio publicado como **publico** (https://github.com/dougllassillva27/vaga-acessivel), com descricao, homepage, topicos, licenca MIT e secret scanning com push protection ativos. Antes de publicar: varredura de segredos no working tree e no historico (`git log -S` por valor de cada chave do `.env` e da senha do painel), remocao do IP publico da VPS, troca de caminhos absolutos por caminhos derivados do proprio script, `.env.example`, e verificacao por clone anonimo.
