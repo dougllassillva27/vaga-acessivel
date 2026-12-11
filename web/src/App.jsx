@@ -42,6 +42,9 @@ export default function App() {
       p.ocupada_30d > 0
         ? `<span class="popup-meta">${p.ocupada_30d} relato(s) de ocupação em 30 dias</span>`
         : '',
+      p.desatualizada
+        ? '<span class="popup-alerta">Não verificada há mais de 12 meses</span>'
+        : '',
       '<div class="popup-acoes">' +
         '<button type="button" class="popup-rota" data-acao="rota">Ir até o local</button>' +
         '<button type="button" data-acao="sumiu">Não existe mais</button>' +
@@ -243,6 +246,37 @@ export default function App() {
       </div>
 
       <main className="mapa" ref={mapaRef} aria-label="Mapa de vagas preferenciais" />
+
+      <details className="lista-vagas">
+        <summary>Ver a lista de vagas ({vagas.length})</summary>
+        <p className="dica">
+          Esta lista tem as mesmas informações do mapa e serve para quem navega por leitor de tela ou prefere
+          texto.
+        </p>
+        <ul>
+          {vagas.map((f) => {
+            const p = f.properties
+            return (
+              <li key={`lista-${p.id}`}>
+                <span className={p.tipo === 'pcd' ? 'etiqueta pcd' : 'etiqueta idoso'}>
+                  {p.tipo === 'pcd' ? 'PCD' : 'Idoso'}
+                </span>
+                <span className="lista-endereco">
+                  {p.quantidade} vaga(s) · {p.endereco || 'sem endereço'}
+                  {p.referencia ? ` · ${p.referencia}` : ''}
+                </span>
+                <span className="lista-meta">
+                  verificada em {formatarData(p.verificado_em)}
+                  {p.desatualizada ? ' · desatualizada' : ''}
+                </span>
+                <button type="button" className="botao-secundario" onClick={() => abrirRota(p)}>
+                  Ir até o local
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </details>
 
       <footer className="rodape">
         {estado === 'carregando' && <span>Carregando vagas…</span>}

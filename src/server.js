@@ -38,6 +38,7 @@ app.get('/api/vagas', async (request) => {
 
   const { rows } = await pool.query(
     `select v.id, v.tipo, v.quantidade, v.endereco, v.referencia, v.lat, v.lon, v.fonte, v.status, v.verificado_em,
+            (v.verificado_em < current_date - interval '365 days') as desatualizada,
             (select count(*) from sinalizacoes s
               where s.vaga_id = v.id and s.tipo = 'ocupada'
                 and s.criado_em > now() - interval '30 days')::int as ocupada_30d
@@ -62,6 +63,7 @@ app.get('/api/vagas', async (request) => {
         status: v.status,
         verificado_em: v.verificado_em,
         ocupada_30d: v.ocupada_30d,
+        desatualizada: v.desatualizada,
         lat: v.lat,
         lon: v.lon
       }

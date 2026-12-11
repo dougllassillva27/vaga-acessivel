@@ -12,3 +12,9 @@ if (rota.startsWith('/admin')) componente = <Admin />
 else if (rota.startsWith('/indicar')) componente = <Indicar />
 
 createRoot(document.getElementById('root')).render(componente)
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {})
+  })
+}
