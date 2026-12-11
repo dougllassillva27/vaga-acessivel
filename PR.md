@@ -111,6 +111,7 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **Escopo**: MapLibre com tiles do OpenFreeMap (validar primeiro, se falhar trocar por MapTiler), tabela `vagas`, seed de três pontos em Sapiranga, popup com tipo, endereço e data de verificação, filtro PCD e idoso.
 - **Fora de escopo**: painel de admin, reporte público, banco alimentado por dado real.
 - **Critério de aceite**: abre em Android e iPhone, `?tipo=pcd` filtra, popup correto, carrega em menos de 3 s em 4G simulado, e o teste roda a partir do geojson de seed.
+- **Estado**: concluída em 10/12/2026. OpenFreeMap validado (200, estilo `liberty`, sem chave). DOM renderizado mostra 3 vagas sem filtro, 2 com `?tipo=pcd`, 1 com `?tipo=idoso`, canvas do mapa criado e nenhum erro. Teste de viewport mobile em 390x844. Peso na rede depois do gzip: 355 KB de JS e 10 KB de CSS.
 
 ### Sprint 2: inventário real
 - **Objetivo**: as primeiras 20 vagas de Sapiranga no ar, levantadas por satélite e Street View.
@@ -153,9 +154,12 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **Teste de dentro da VPS dá falso negativo.** A OCI não faz hairpin no próprio IP público: `curl https://estacionamentos.dougllassillva.com.br/` disparado da instância falha com timeout, e o serviço está no ar. Para provar acesso público, testar de fora (o `curl` para `https://r.jina.ai/<url>` devolve o corpo real) ou usar `--resolve` apontando para `127.0.0.1`.
 - **`certbot` com DNS-01 pode falhar no finalize com `Certificate not found`.** É transitório do lado do Let's Encrypt: repetir o mesmo comando emite o certificado.
 - **A credencial do Cloudflare que o certbot usa serve para criar registro DNS**, então subdomínio novo não depende de abrir o painel.
+- **`gzip on` no `nginx.conf` não comprime JS.** O `gzip_types` daquele arquivo está comentado, e o default é só `text/html`. Medir peso pelo nginx, nunca direto na porta do app: o app entrega 1,28 MB e o nginx com `gzip_types` entrega 355 KB.
+- **Screenshot do Chromium snap não sai do sandbox.** `--screenshot` responde "bytes written" mas o arquivo fica no `/tmp` privado do snap. Para provar renderização, usar `--dump-dom` e conferir o estado no DOM.
 
 ## Histórico
 
+- **11/12/2026**: Sprint 1 concluída. OpenFreeMap servindo os tiles sem chave, React com MapLibre, tabela `vagas` criada no boot, seed de 3 pontos de teste, filtro por tipo lido da URL (`?tipo=pcd`), gzip ligado no server block. Endereço oficial passou a ser `https://vagaacessivel.dougllassillva.com.br` e o provisório redireciona 301.
 - **10/12/2026**: Sprint 0 concluída. Containers `estacionamentos-app-1` (Fastify em `127.0.0.1:8400`) e `estacionamentos-db-1` (Postgres 16, sem porta publicada), `restart: unless-stopped`, nginx com cert Let's Encrypt DNS-01 válido até 10/03/2027, health respondendo publicamente.
 - **10/12/2026**: nome e domínio decididos por medição de whois: Vaga Acessível, `vagaacessivel.com.br` livre.
 - **10/12/2026**: skill `prd-vivo` importada do Muse para o acervo e ligada à `prd-tecnico`.

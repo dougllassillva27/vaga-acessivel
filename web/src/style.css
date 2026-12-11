@@ -1,0 +1,109 @@
+:root {
+  --fundo: #0b0b0b;
+  --superficie: #151515;
+  --borda: #3a3a3a;
+  --texto: #f5f5f5;
+  --texto-fraco: #c8c8c8;
+  --destaque: #6fb3ff;
+  --pcd: #1a73e8;
+  --idoso: #b26a00;
+  --toque: 48px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.topo {
+  padding: 12px 16px 4px;
+}
+
+.topo h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+}
+
+.topo p {
+  margin: 4px 0 0;
+  color: var(--texto-fraco);
+  font-size: 0.95rem;
+}
+
+.filtros {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  overflow-x: auto;
+}
+
+.filtro {
+  min-height: var(--toque);
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 2px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.filtro:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+.filtro.ativo {
+  background: var(--destaque);
+  border-color: var(--destaque);
+  color: #06121f;
+}
+
+.mapa {
+  flex: 1;
+  min-height: 320px;
+}
+
+.rodape {
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--borda);
+  font-size: 0.9rem;
+  color: var(--texto-fraco);
+}
+
+.maplibregl-popup-content {
+  color: #111;
+  font-size: 1rem;
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+
+@media (min-width: 720px) {
+  .topo h1 {
+    font-size: 1.8rem;
+  }
+}

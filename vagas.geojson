@@ -1,0 +1,42 @@
+{
+  "type": "FeatureCollection",
+  "nome": "vagas-de-teste-da-sprint-1",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-51.006475, -29.638144] },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 2,
+        "endereco": "Avenida João Corrêa, 793, Centro, Sapiranga",
+        "referencia": "PONTO DE TESTE da Sprint 1, conferir no local",
+        "fonte": "seed_teste",
+        "verificado_em": "2026-12-10"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-51.002141, -29.63797] },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "Avenida João Corrêa, Centro, Sapiranga",
+        "referencia": "PONTO DE TESTE da Sprint 1, conferir no local",
+        "fonte": "seed_teste",
+        "verificado_em": "2026-12-10"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-51.010484, -29.637386] },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Avenida João Corrêa, Centro, Sapiranga",
+        "referencia": "PONTO DE TESTE da Sprint 1, conferir no local",
+        "fonte": "seed_teste",
+        "verificado_em": "2026-12-10"
+      }
+    }
+  ]
+}
