@@ -139,6 +139,12 @@ body {
   color: var(--texto-fraco);
 }
 
+.card-meta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texto-fraco);
+}
+
 .card-alerta {
   margin: 0;
   font-size: 0.9rem;

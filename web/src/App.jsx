@@ -31,6 +31,14 @@ export default function App() {
   const [avisoSinal, setAvisoSinal] = useState('')
   const [enviandoSinal, setEnviandoSinal] = useState(false)
 
+  const fecharCard = () => {
+    setSelecionada(null)
+    setAvisoSinal('')
+    if (mapa.current?.getLayer('vagas-selecionada')) {
+      mapa.current.setFilter('vagas-selecionada', ['==', ['get', 'id'], -1])
+    }
+  }
+
   const sinalizar = async (tipo) => {
     if (!selecionada) return
     setEnviandoSinal(true)
@@ -120,23 +128,25 @@ export default function App() {
           'circle-stroke-color': '#ffffff'
         }
       })
+      m.addLayer({
+        id: 'vagas-selecionada',
+        type: 'circle',
+        source: fonte,
+        filter: ['==', ['get', 'id'], -1],
+        paint: {
+          'circle-radius': 19,
+          'circle-color': 'rgba(111, 179, 255, 0.16)',
+          'circle-stroke-width': 3,
+          'circle-stroke-color': '#6fb3ff'
+        }
+      })
+
       m.on('click', 'vagas-ponto', (evento) => {
         const p = evento.features[0].properties
         setSelecionada(p)
         setAvisoSinal('')
-        const aviso = p.status === 'em_verificacao' ? '<br><em>Em verificação pela comunidade</em>' : ''
-        const ocupada =
-          p.ocupada_30d > 0 ? `<br><small>${p.ocupada_30d} relato(s) de ocupação em 30 dias</small>` : ''
-        new maplibregl.Popup({ offset: 14 })
-          .setLngLat(evento.features[0].geometry.coordinates)
-          .setHTML(
-            `<strong>${p.tipo === 'pcd' ? 'Vaga PCD' : 'Vaga para idoso'}</strong><br>` +
-              `${p.quantidade} vaga(s)<br>${p.endereco || 'sem endereço'}<br>` +
-              `<small>verificada em ${formatarData(p.verificado_em)}</small>` +
-              aviso +
-              ocupada
-          )
-          .addTo(m)
+        m.setFilter('vagas-selecionada', ['==', ['get', 'id'], p.id])
+        m.easeTo({ center: evento.features[0].geometry.coordinates, offset: [0, -70], duration: 350 })
       })
       m.on('mouseenter', 'vagas-ponto', () => {
         m.getCanvas().style.cursor = 'pointer'
@@ -183,7 +193,7 @@ export default function App() {
             <button
               type="button"
               className="fechar"
-              onClick={() => setSelecionada(null)}
+              onClick={fecharCard}
               aria-label="Fechar detalhes da vaga"
             >
               ×
@@ -192,6 +202,12 @@ export default function App() {
           <p className="card-endereco">
             {selecionada.quantidade} vaga(s) · {selecionada.endereco || 'sem endereço'}
             {selecionada.referencia ? ` · ${selecionada.referencia}` : ''}
+          </p>
+          <p className="card-meta">
+            verificada em {formatarData(selecionada.verificado_em)}
+            {selecionada.ocupada_30d > 0
+              ? ` · ${selecionada.ocupada_30d} relato(s) de ocupação em 30 dias`
+              : ''}
           </p>
           {selecionada.status === 'em_verificacao' && (
             <p className="card-alerta">
