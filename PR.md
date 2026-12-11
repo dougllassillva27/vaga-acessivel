@@ -163,12 +163,15 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **Escopo**: backup diário por `pg_dump` com retenção, export semanal do inventário para o Git, README com o passo a passo de subir, backup e restaurar, e teste de restauração de verdade.
 - **Fora de escopo**: monitoramento externo, alerta.
 - **Critério de aceite**: restaurar do backup num container limpo devolve o inventário completo; README permite a uma pessoa de fora subir do zero.
+- **Estado**: concluída em 11/12/2026. `scripts/backup.sh` gera `pg_dump` comprimido em `/home/ubuntu/backups/vaga-acessivel`, valida o gzip e exige as três tabelas antes de aceitar o arquivo, com retenção de 14 dias. `scripts/testar-restauracao.sh` sobe um Postgres limpo, restaura o último backup e confere contagem de vagas, coordenadas e presença de todas as tabelas: passou com 4 vagas. `scripts/exportar-inventario.sh` exporta do banco e commita só quando o dado muda, provado rodando duas vezes seguidas (a segunda diz "sem mudanca"). Dois systemd timers instalados e testados por `systemctl start`: backup diário às 03:20 e export semanal na segunda às 04:20, ambos em America/Sao_Paulo. README com subida do zero, variáveis, nginx, backup, restauração e o que é dado pessoal. `docs/nginx-exemplo.conf` adicionado.
 
 ## Pendências
 
-- **Registrar o domínio** `vagaacessivel.com.br` no Registro.br. Enquanto não estiver registrado, a Sprint 0 usa `estacionamentos.dougllassillva.com.br` provisoriamente.
-- **Validar o OpenFreeMap** na Sprint 1. Se falhar, a troca é para MapTiler com chave gratuita.
-- **Estratégia de testes**: cada sprint tem critério de aceite próprio; teste automatizado entra junto com a primeira rota que tiver regra de negócio (Sprint 3).
+- **Registrar o domínio** `vagaacessivel.com.br` no Registro.br, ordem de R$ 40 por ano. Hoje o app vive em `vagaacessivel.dougllassillva.com.br`.
+- **Validar acessibilidade no aparelho**: instalação na tela inicial e navegação com TalkBack, que não podem ser automatizadas daqui.
+- **Ampliar o inventário**: 4 vagas reais cadastradas, meta da Sprint 2 era 20. A Sprint 3 existe justamente para a comunidade preencher o resto.
+- **Street View API** segue adiada até o projeto justificar o pré-pagamento de R$ 170. Os scripts de coleta estão prontos em `scripts/`.
+- **Decidir sobre o relato de ocupação registrado na vaga 7** (Av. Brasil) em 11/12/2026, provavelmente do teste no celular: manter como dado real ou limpar.
 
 ## Lições operacionais
 
@@ -191,9 +194,13 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **`font-size` em px ignora a preferência de fonte do usuário.** `body { font-size: 18px }` trava o app em 18 pixels mesmo se a pessoa configurou fonte grande no sistema. `112.5%` mantém o mesmo tamanho visual e escala junto, e nenhum `font-size` em px deve sobrar no CSS.
 - **Borda é o par de contraste que mais escapa.** Todo texto pode passar em AA e a borda do botão continuar abaixo de 3:1, que é o mínimo da WCAG 1.4.11 para limite de componente interativo. Cinza escuro sobre fundo preto quase sempre reprova: `#3a3a3a` dá 1,73; `#6b6b6b` dá 3,69.
 - **Mapa em canvas não tem conteúdo para leitor de tela.** Nenhum `aria-label` resolve um canvas: é preciso uma lista alternativa em HTML com as mesmas informações. Um `<details>` com um item por vaga resolve sem roubar espaço do mapa.
+- **Arquivo copiado no build pertence a root.** `vagas.geojson` entrou na imagem como `root` e o processo, rodando como `node`, não conseguia sobrescrever no export (`EACCES`). Todo arquivo que o processo precisa escrever tem que entrar no `chown` do Dockerfile, não só os diretórios.
+- **Timestamp em arquivo versionado quebra a idempotência.** Com `gerado_em: new Date()` dentro do `vagas.geojson`, cada export gerava diff e commit mesmo sem nenhuma mudança de dado. O arquivo versionado só leva dado; metadado de geração fica na resposta HTTP, que não é versionada.
+- **Não existe `crontab` nesta VPS.** O agendamento é por systemd timer, que é o padrão já usado aqui (`vps-backup`, `contas-copiar-mensal`), com fuso declarado no próprio `OnCalendar` e não em `Timezone=`.
 
 ## Histórico
 
+- **11/12/2026**: Sprint 6 concluída. Backup diário validado e testado por restauração real em Postgres limpo, export semanal idempotente, dois systemd timers ativos, README de subida do zero e exemplo de nginx. Corrigido `EACCES` do export (`vagas.geojson` era root na imagem) e removido o timestamp que fazia o export commitar sem mudança.
 - **11/12/2026**: Sprint 5 concluída. PWA instalável com manifest, ícones e service worker; lista acessível em `<details>` com as mesmas informações do mapa; contraste de texto em AA e bordas em 3:1; tipografia passou a escalar com a preferência do sistema; aviso de vaga não verificada há mais de 12 meses vindo do servidor. Correção de build: `.dockerignore` sem âncora estava descartando `web/public`.
 - **11/12/2026**: Sprint 4 concluída. Botões "Não existe mais" e "Ocupada indevidamente" no card da vaga, pino cinza para `em_verificacao`, contador de 30 dias, reverificação no painel. `trustProxy` ligado e nginx passou a sobrescrever `X-Forwarded-For`, corrigindo o limite por IP em produção. Banco devolvido ao estado limpo: 4 vagas verificadas, zero sinalizações.
 - **11/12/2026**: Sprint 3 concluída. Reporte público em `/indicar` com foto opcional, honeypot, limite de 5 por IP em 24 horas e bloqueio de duplicata em 25 m; moderação no painel com aprovar e rejeitar; tabela `reportes` e volume `fotos` criados. Banco limpo dos dados de teste e mantido com as 4 vagas reais.

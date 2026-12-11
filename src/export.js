@@ -9,7 +9,6 @@ const { rows } = await pool.query(
 
 const geojson = {
   type: 'FeatureCollection',
-  gerado_em: new Date().toISOString(),
   features: rows.map((v) => ({
     type: 'Feature',
     geometry: { type: 'Point', coordinates: [v.lon, v.lat] },
