@@ -104,6 +104,7 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **Escopo**: repositório, `docker-compose.yml` (app Node 24 + Fastify e db Postgres 16 sem porta publicada), volume, `site-enabled` do nginx com cert Let's Encrypt, rota de health.
 - **Fora de escopo**: mapa, banco com tabela, qualquer tela.
 - **Critério de aceite**: `docker compose up -d` sobe os dois containers; health responde pela internet; container não escuta em `0.0.0.0`; reiniciar a VPS traz o serviço de volta sozinho (`restart: unless-stopped`).
+- **Estado**: concluída em 10/12/2026. No ar em `https://estacionamentos.dougllassillva.com.br/health`, respondendo `{"status":"ok","db":"up"}`. Repositório privado `dougllassillva27/vaga-acessivel`.
 
 ### Sprint 1: mapa na tela
 - **Objetivo**: mapa abre no celular com três vagas de teste.
@@ -146,3 +147,15 @@ Uma por vez, na ordem. Cada uma termina em algo que se vê funcionando.
 - **Registrar o domínio** `vagaacessivel.com.br` no Registro.br. Enquanto não estiver registrado, a Sprint 0 usa `estacionamentos.dougllassillva.com.br` provisoriamente.
 - **Validar o OpenFreeMap** na Sprint 1. Se falhar, a troca é para MapTiler com chave gratuita.
 - **Estratégia de testes**: cada sprint tem critério de aceite próprio; teste automatizado entra junto com a primeira rota que tiver regra de negócio (Sprint 3).
+
+## Lições operacionais
+
+- **Teste de dentro da VPS dá falso negativo.** A OCI não faz hairpin no próprio IP público: `curl https://estacionamentos.dougllassillva.com.br/` disparado da instância falha com timeout, e o serviço está no ar. Para provar acesso público, testar de fora (o `curl` para `https://r.jina.ai/<url>` devolve o corpo real) ou usar `--resolve` apontando para `127.0.0.1`.
+- **`certbot` com DNS-01 pode falhar no finalize com `Certificate not found`.** É transitório do lado do Let's Encrypt: repetir o mesmo comando emite o certificado.
+- **A credencial do Cloudflare que o certbot usa serve para criar registro DNS**, então subdomínio novo não depende de abrir o painel.
+
+## Histórico
+
+- **10/12/2026**: Sprint 0 concluída. Containers `estacionamentos-app-1` (Fastify em `127.0.0.1:8400`) e `estacionamentos-db-1` (Postgres 16, sem porta publicada), `restart: unless-stopped`, nginx com cert Let's Encrypt DNS-01 válido até 10/03/2027, health respondendo publicamente.
+- **10/12/2026**: nome e domínio decididos por medição de whois: Vaga Acessível, `vagaacessivel.com.br` livre.
+- **10/12/2026**: skill `prd-vivo` importada do Muse para o acervo e ligada à `prd-tecnico`.
