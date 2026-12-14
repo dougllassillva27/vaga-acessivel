@@ -76,6 +76,405 @@
         "status": "verificada",
         "verificado_em": "2026-12-11T00:00:00.000Z"
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.058114,
+          -29.679574
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "Avenida Brasil, 3035 - Centro, Campo Bom",
+        "referencia": "Em frente ao Freeway Lanches",
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.058253,
+          -29.678913
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Avenida Adriano Dias, 242 - Centro, Campo Bom",
+        "referencia": "Ao lado da praça",
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0577916813493,
+          -29.67846007839028
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Avenida Adriano Dias - Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.05770224697048,
+          -29.67836999744378
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "Avenida Adriano Dias - Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0584678,
+          -29.6775531
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Rua Tiradentes, 313",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0592256,
+          -29.6776174
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Rua Tiradentes, Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0592735,
+          -29.6776115
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "Rua Tiradentes, Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0600633,
+          -29.6775206
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Rua Tiradentes, Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0577611,
+          -29.6781864
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "Avenida Adriano Dias, Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0571307,
+          -29.6795736
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "3057, Avenida Brasil, Centro",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0583932,
+          -29.6803169
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Avenida São Leopoldo, Centro, Campo Bom",
+        "referencia": "Em frente ao Bradesco",
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0574438,
+          -29.6814466
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "Avenida João Schumann, Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0582353,
+          -29.681136
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Rua Rudolfo Dick, Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.05778,
+          -29.6789391
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Rua dos Andradas - Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.057766334916636,
+          -29.678880626407533
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "Rua dos Andradas - Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.059156,
+          -29.6780782
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "Rua Lima e Silva, Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0592468,
+          -29.6787844
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Rua Lima e Silva, Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.059759362069116,
+          -29.67898279310065
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 2,
+        "endereco": "Rua Voluntários da Pátria, 121 - Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.06046136087221,
+          -29.6790488633411
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Rua Voluntários da Pátria, 121 - Centro, Campo Bom",
+        "referencia": "Loja Barato Mania",
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.060827212549384,
+          -29.679103349016785
+        ]
+      },
+      "properties": {
+        "tipo": "pcd",
+        "quantidade": 1,
+        "endereco": "Rua Voluntários da Pátria - Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.059469062730614,
+          -29.67938490377813
+        ]
+      },
+      "properties": {
+        "tipo": "idoso",
+        "quantidade": 1,
+        "endereco": "Avenida Brasil - Centro, Campo Bom",
+        "referencia": null,
+        "fonte": "manual",
+        "status": "verificada",
+        "verificado_em": "2026-12-11T00:00:00.000Z"
+      }
     }
   ]
 }
